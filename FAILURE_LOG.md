@@ -5,3 +5,5 @@ During the first commerce test run, three tests failed with `Dish not found` for
 I changed the shared test client fixture to run the id-preserving seed before yielding the client. The same route tests then passed with the supplied 120 restaurants and 3,000 dishes. I also replaced fixed conversation IDs in Genie tests with UUIDs after a repeat run hit a database uniqueness error. The full suite now passes repeatedly.
 
 This is why a route test needs to control both schema and reference data, and why persistent local test databases need unique test identifiers.
+
+The first live Vercel smoke test also exposed a production-only startup race: two cold function instances both ran Postgres `create_all`, and one failed with a duplicate `pg_type` entry. I put schema creation and seed initialization under one Postgres transaction advisory lock, and changed the initial dataset load to batched inserts. The next deployment needs the live smoke test repeated to confirm the fix.

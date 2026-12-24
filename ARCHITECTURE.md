@@ -41,6 +41,7 @@ Unknown allergens fail closed with an explanation that the dish cannot be verifi
 ## Hosting and timing decisions
 
 - Neon Postgres is the source of truth for carts, conversations, confirmations, and orders because Vercel functions are stateless.
+- On first cold start, table creation and the empty-database seed run under a Postgres transaction advisory lock. The dataset seed uses batched inserts; repeated starts skip it once restaurants exist.
 - The seed data has six cities. Evaluation-user delivery addresses use the arithmetic mean of restaurant coordinates in the user's city.
 - ETA is max dish prep minutes plus haversine distance to the restaurant divided by 20 km/h.
 - is_open is always enforced. Opening-hour checks run only when ENFORCE_HOURS=true; overnight ranges such as 18:00–02:00 are supported.

@@ -37,7 +37,8 @@ def seed_if_empty(session) -> tuple[int, int] | None:
         return None
     restaurants = load_json("restaurants.json")
     dishes = load_json("dishes.json")
-    _merge_data(session, restaurants, dishes)
+    session.bulk_save_objects([Restaurant(**row) for row in restaurants])
+    session.bulk_save_objects([Dish(**{**row, "allergens": json.dumps(row["allergens"])}) for row in dishes])
     return len(restaurants), len(dishes)
 
 

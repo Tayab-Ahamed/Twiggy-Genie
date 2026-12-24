@@ -123,10 +123,13 @@ web_dist = Path(__file__).resolve().parents[1] / "web" / "dist"
 
 @contextlib.asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(engine)
+    from sqlalchemy import text
     from scripts.seed import seed_if_empty
 
     with SessionLocal.begin() as db:
+        if db.bind.dialect.name == "postgresql":
+            db.execute(text("SELECT pg_advisory_xact_lock(741902824)"))
+        Base.metadata.create_all(db.connection())
         seed_if_empty(db)
     async with mcp.session_manager.run():
         yield
