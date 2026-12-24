@@ -4,10 +4,11 @@ import { parseMessage } from "./message-format.js";
 import "./style.css";
 
 const starterPrompts = [
-  "Find a vegetarian meal under ₹300. Show me options only.",
-  "I want something spicy from a South Indian restaurant.",
-  "Find a dish without dairy and show me choices.",
+  { title: "Lunch under ₹300", detail: "See what fits", message: "Find a vegetarian meal under ₹300. Show me options only." },
+  { title: "Something spicy", detail: "South Indian favourites", message: "I want something spicy from a South Indian restaurant." },
+  { title: "Skip the dairy", detail: "Find a few options", message: "Find a dish without dairy and show me choices." },
 ];
+const dietNames = { veg: "Vegetarian", nonveg: "Non-vegetarian", jain: "Jain", eggetarian: "Eggetarian" };
 
 async function api(path, options) {
   options = options || {};
@@ -193,9 +194,8 @@ function App() {
       <section className="auth-story" aria-labelledby="auth-story-title">
         <Brand />
         <div className="auth-story-copy">
-          <p className="eyebrow">A BETTER KIND OF TAKEAWAY</p>
-          <h1 id="auth-story-title">Good food,<br /><span>your way.</span></h1>
-          <p>Tell Twiggy what matters. Every dish is checked against your diet and allergies before it reaches your cart.</p>
+          <h1 id="auth-story-title">Lunch?<br />Let’s sort it.</h1>
+          <p>A dish you fancy. A budget that works.<br />Tell Twiggy, and we’ll find a place.</p>
         </div>
         <figure className="food-photo">
           <img
@@ -203,17 +203,13 @@ function App() {
             alt="South Indian dosa served with sambar and chutneys"
             fetchPriority="high"
           />
-          <figcaption>A table worth lingering over.</figcaption>
+          <figcaption>Dosa, sambar &amp; a little time to yourself.</figcaption>
         </figure>
       </section>
 
       <section className="auth-panel" aria-labelledby="auth-title">
-        <div className="auth-panel-head">
-          <span className="status-mark" aria-hidden="true"><span /></span>
-          <span>Your next good meal starts here</span>
-        </div>
-        <h2 id="auth-title">{mode === "login" ? "Welcome back" : "Make it yours"}</h2>
-        <p className="auth-intro">{mode === "login" ? "Sign in to pick up where you left off." : "A few details, then tell us what sounds good."}</p>
+        <h2 id="auth-title">{mode === "login" ? "Welcome back." : "Pull up a chair."}</h2>
+        <p className="auth-intro">{mode === "login" ? "Sign in to find your next meal." : "Choose your city and dietary preferences to get started."}</p>
         <form onSubmit={authenticate} className="auth-form">
           <label htmlFor="email">Email address</label>
           <input id="email" name="email" type="email" autoComplete="email" value={email}
@@ -223,14 +219,14 @@ function App() {
             autoComplete={mode === "login" ? "current-password" : "new-password"}
             value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} required />
           {mode === "signup" && <div className="profile-fields">
-            <label htmlFor="city">Your city</label>
-            <label htmlFor="diet">How you eat</label>
+            <div><label htmlFor="city">Your city</label>
             <select id="city" name="city" value={city} onChange={(event) => setCity(event.target.value)}>
               {["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"].map((item) => <option key={item}>{item}</option>)}
-            </select>
+            </select></div>
+            <div><label htmlFor="diet">Dietary preference</label>
             <select id="diet" name="diet" value={diet} onChange={(event) => setDiet(event.target.value)}>
-              {["veg", "jain", "eggetarian", "nonveg"].map((item) => <option key={item}>{item}</option>)}
-            </select>
+              {Object.entries(dietNames).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select></div>
           </div>}
           {error && <p className="error" role="alert">{error}</p>}
           <button className="primary" type="submit" disabled={busy} aria-busy={busy}>
@@ -240,7 +236,7 @@ function App() {
         <button className="text-button" type="button" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setError(""); }}>
           {mode === "login" ? "New to Twiggy? Create an account" : "Already have an account? Sign in"}
         </button>
-        <p className="auth-privacy">Your password is protected. Your food preferences stay private.</p>
+        <p className="auth-privacy">Twiggy is a demo. Orders placed here are simulated.</p>
       </section>
     </div>
   </main>;
@@ -248,11 +244,10 @@ function App() {
   return <div className="app-shell">
     <a className="skip-link" href="#conversation">Skip to conversation</a>
     <header className="topbar">
-      <div className="brand-area"><Brand /><span className="brand-note">A little more thought in every order.</span></div>
+      <div className="brand-area"><Brand /></div>
       <div className="header-user">
-        <span className="location-pill"><span className="location-dot" aria-hidden="true" />{user.city}</span>
+        <span className="location-pill"><span className="location-label">Ordering in</span>{user.city}</span>
         <button className="account-button" type="button" onClick={signOut} title="Sign out" aria-label="Sign out">
-          <span className="avatar" aria-hidden="true">{user.email.charAt(0).toUpperCase()}</span>
           <span className="account-label">Sign out</span>
         </button>
       </div>
@@ -261,16 +256,15 @@ function App() {
     <main className="workspace">
       <section className="chat-column" id="conversation" aria-labelledby="conversation-title">
         <div className="welcome">
-          <p className="eyebrow">A GOOD MEAL, WITHOUT THE GUESSWORK</p>
-          <h1 id="conversation-title">What sounds good<br /><span>today?</span></h1>
-          <p className="subtle">Tell me what you’re in the mood for. I’ll keep your <strong>{user.diet}</strong> preferences in view.</p>
+          <p className="eyebrow">Find your next meal</p>
+          <h1 id="conversation-title">What are you<br />in the mood for?</h1>
+          <p className="subtle">A dish, a craving, a budget. Start anywhere.</p>
         </div>
 
         {messages.length === 0 && <section className="starter" aria-label="Suggested requests">
-          <div className="starter-heading"><span className="starter-rule" aria-hidden="true" /><p>Need a place to start?</p></div>
           <div className="prompt-list">
-            {starterPrompts.map((prompt, index) => <button className="prompt-card" type="button" key={prompt} onClick={() => usePrompt(prompt)}>
-              <span className="prompt-number">0{index + 1}</span><span>{prompt}</span><span className="prompt-arrow" aria-hidden="true">↗</span>
+            {starterPrompts.map((prompt) => <button className="prompt-card" type="button" key={prompt.title} onClick={() => usePrompt(prompt.message)}>
+              <span><b>{prompt.title}</b><small>{prompt.detail}</small></span><span className="prompt-arrow" aria-hidden="true">→</span>
             </button>)}
           </div>
         </section>}
@@ -282,7 +276,7 @@ function App() {
               <div className="message-label">{message.role === "user" ? "You" : "Twiggy"}</div>
               <div className="message-body">{message.text
                 ? message.role === "assistant" ? <MessageText text={message.text} /> : message.text
-                : (busy ? "Putting together a few options…" : "")}</div>
+                : (busy ? "Looking through the menus…" : "")}</div>
               {message.trace?.length > 0 && <details className="trace">
                 <summary>What I checked <span>{message.trace.length} steps</span></summary>
                 <div className="trace-items">{message.trace.map((tool, toolIndex) => <code key={tool + toolIndex}>{tool.replaceAll("_", " ")}</code>)}</div>
@@ -303,18 +297,17 @@ function App() {
             <span aria-hidden="true">↑</span>
           </button>
         </form>
-        <p className="privacy-note">Twiggy checks each dish before it can be added to your cart.</p>
+        <p className="privacy-note">You’ll review the total before any order is placed.</p>
       </section>
 
       <aside className="side-column" aria-label="Your order and recent orders">
         <section className="cart-section" aria-labelledby="cart-title">
           <div className="side-heading">
-            <div><p className="eyebrow">THE GOOD PART</p><h2 id="cart-title">Your cart <span>{cart.items.length}</span></h2></div>
+            <div><h2 id="cart-title">Your order <span>{cart.items.length} {cart.items.length === 1 ? "item" : "items"}</span></h2></div>
             <button className="refresh" type="button" onClick={() => refresh().catch((err) => setError(err.message))} aria-label="Refresh cart and orders">↻</button>
           </div>
           {cart.items.length ? <>
             <div className="cart-items">{cart.items.map((item) => <div className="cart-item" key={item.dish_id}>
-              <span className="dish-mark" aria-hidden="true" />
               <div className="dish-info"><b>{item.name}</b><small>Qty {item.quantity} · ₹{item.unit_price} each</small></div>
               <strong>₹{item.line_total}</strong>
             </div>)}</div>
@@ -323,31 +316,31 @@ function App() {
             <button className="checkout-review" type="button" disabled={busy}
               onClick={(event) => send(event, "Preview my cart")}>Review order</button>
           </> : <div className="empty-cart">
-            <span className="empty-plate" aria-hidden="true"><span /></span>
-            <b>A good meal starts with a craving</b>
-            <p>When you choose a dish, it’ll be waiting here.</p>
+            <b>Nothing on the tab. Yet.</b>
+            <p>Pick a dish with Twiggy.<br />We’ll keep your order here.</p>
           </div>}
         </section>
 
         <section className="orders-section" aria-labelledby="orders-title">
-          <div className="side-heading order-heading"><div><p className="eyebrow">KEEP AN EYE ON IT</p><h2 id="orders-title">Recent orders</h2></div></div>
+          <div className="side-heading order-heading"><h2 id="orders-title">Recent orders</h2></div>
           {orders.length ? <div className="orders">{orders.slice(0, 3).map((order) => <button className="order-row" type="button" key={order.id} onClick={() => listenOrder(order.id)}>
             <span className={"status-dot " + order.status.toLowerCase()} aria-hidden="true" />
             <span className="order-copy"><b>{order.restaurant}</b><small>{order.status.replaceAll("_", " ")} · ₹{order.total}</small></span>
             <span className="order-arrow" aria-hidden="true">↗</span>
-          </button>)}</div> : <p className="no-orders">Your orders will show up here once you place one.</p>}
+          </button>)}</div> : <p className="no-orders">No orders yet.</p>}
         </section>
 
-        <div className="safety-card"><span className="safety-mark" aria-hidden="true" /><p><b>Made to fit you</b><br />Your <strong>{user.diet}</strong> profile is checked against every dish.</p></div>
+        <div className="profile-note"><h3>Your preferences</h3><p>{dietNames[user.diet] || user.diet}</p>
+          <p className="allergy-note">{user.allergens?.length ? `Avoiding ${user.allergens.join(", ").replaceAll("_", " ")}` : "Tell Twiggy about any allergies before ordering."}</p></div>
       </aside>
     </main>
 
-    <footer className="footer"><span>TWIGGY GENIE</span><span>Thoughtful food, one order at a time.</span></footer>
+    <footer className="footer"><span>Twiggy Genie</span><span>Demo kitchen · Simulated orders</span></footer>
   </div>;
 }
 
 function Brand() {
-  return <a className="brand" href="/" aria-label="Twiggy Genie home"><span className="brand-mark" aria-hidden="true">t</span><span>twiggy<span className="brand-light"> genie</span></span></a>;
+  return <a className="brand" href="/" aria-label="Twiggy Genie home">twiggy<span className="brand-light">genie</span><span className="brand-period" aria-hidden="true">.</span></a>;
 }
 
 createRoot(document.getElementById("root")).render(<App />);
