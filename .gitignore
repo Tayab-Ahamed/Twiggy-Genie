@@ -13,4 +13,6 @@ twiggy.db
 test_*.db
 _acci_review/
 *.py[cod]
+live-eval.json
+eval-results.json
 

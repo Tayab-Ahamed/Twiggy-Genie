@@ -48,20 +48,22 @@ Use the returned token as Authorization: Bearer <token> in an MCP client pointed
 - Eight typed MCP tools backed by the shared commerce layer: implemented.
 - Genie Gemini-first/Groq-fallback tool loop, MCP calls, chat allergy constraints, and code-enforced confirmation flow: implemented. Gemini and three Groq fallback keys are configured for production.
 - React sign-in, streamed chat, MCP tool trace, cart, recent orders, and finite SSE status stream: implemented.
-- Forty-intent evaluator: implemented. A full run needs model keys and a DATABASE_URL shared with the PUBLIC_URL MCP server.
+- Live smoke checks and a 40-intent evaluator use isolated accounts on the deployed app. The local evaluator can also read the database directly.
 
 ## Tests and evaluation
 
     .\.venv\Scripts\python.exe -m pytest -q
+    npm test --prefix web
     npm run build --prefix web
     .\.venv\Scripts\python.exe scripts\check_secrets.py
-    .\.venv\Scripts\python.exe scripts\eval.py
+    .\.venv\Scripts\python.exe scripts\smoke_live.py https://twiggy-genie-six-mu.vercel.app --genie-checkout
+    .\.venv\Scripts\python.exe scripts\eval_live.py https://twiggy-genie-six-mu.vercel.app --output live-eval.json
 
-Latest local checks: 55 Python tests and 3 frontend formatting tests passed; the Vite production build succeeded; the secret scan passed against tracked and untracked project files and Git history. The 40-intent evaluation has not run from this checkout because `scripts/eval.py` needs provider keys and a database URL in its local environment; production secrets stay in Vercel. On a full run, `eval-results.json` reports pass rate, constraint violations, average MCP tool calls, latency, token counts, configured cost estimate, and per-intent database state. Set `AI_INPUT_USD_PER_MILLION` and `AI_OUTPUT_USD_PER_MILLION` to the selected model's current rates to estimate cost.
+The live runner grades the app's recorded MCP calls and the persisted cart and order state. It reports API failures separately from safety violations. The smoke script also places and cancels simulated orders with fresh accounts, and verifies that Genie requires two explicit replies before placing a high-value order. [Live evaluation results](LIVE_EVALUATION.md)
 
 ## AI usage log
 
-AI assistance was used to inspect the supplied brief and data, draft and revise code, and explain test failures. The implementation was reviewed against SPEC.md; deterministic safety checks and tests remain in application code. Restaurant descriptions are excluded from tool responses and are never sent to the model. The public demo login above is intentionally included for reviewers; no API keys or personal account passwords are included. The login-page food photograph is from [Unsplash](https://unsplash.com/photos/a-plate-of-food-5oF7d_hPJG4). Live model evaluation remains pending because the runner needs provider and database credentials locally.
+AI assistance was used to inspect the supplied brief and data, draft and revise code, explain test failures, and build the live test runners. Deterministic safety checks and tests remain in application code. Restaurant descriptions are excluded from tool responses and model input. The public demo login above is intentionally included for reviewers. Photo credit: [Unsplash](https://unsplash.com/photos/a-plate-of-food-5oF7d_hPJG4).
 
 ## Walkthrough references
 
@@ -73,4 +75,4 @@ AI assistance was used to inspect the supplied brief and data, draft and revise 
 
 ## Continuous integration
 
-Every push and pull request runs the Python test suite, the frontend formatting tests, builds Vite from the committed lockfile, and scans the full Git history for secrets. The 40-intent live model evaluation stays manual because it requires a provider key and a database URL shared with the deployed MCP endpoint.
+Every push and pull request runs the Python and frontend tests, builds Vite from the committed lockfile, and scans the full Git history for secrets. The live evaluation runs separately so CI does not consume model quota or create accounts on the deployed app.
