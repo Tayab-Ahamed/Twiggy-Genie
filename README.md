@@ -55,7 +55,7 @@ Use the returned token as Authorization: Bearer <token> in an MCP client pointed
     .\.venv\Scripts\python.exe scripts\check_secrets.py
     .\.venv\Scripts\python.exe scripts\eval.py
 
-Latest local checks: 54 tests passed; Vite production build succeeded; the secret scan passed against tracked and untracked project files and Git history. The 40-intent live evaluation has not run here because no Gemini or Groq key was present in Vercel. The evaluation runner stops before creating users in that case. On a full run, eval-results.json reports pass rate, constraint violations, average MCP tool calls, latency, token counts, configured cost estimate, and per-intent database state. Set AI_INPUT_USD_PER_MILLION and AI_OUTPUT_USD_PER_MILLION to the selected model's current rates to estimate cost.
+Latest local checks: 55 tests passed; the Vite production build succeeded; the secret scan passed against tracked and untracked project files and Git history. The 40-intent evaluation has not run because `scripts/eval.py` needs provider keys and a database URL in its local environment; production secrets stay in Vercel. On a full run, `eval-results.json` reports pass rate, constraint violations, average MCP tool calls, latency, token counts, configured cost estimate, and per-intent database state. Set `AI_INPUT_USD_PER_MILLION` and `AI_OUTPUT_USD_PER_MILLION` to the selected model's current rates to estimate cost.
 
 ## AI usage log
 
