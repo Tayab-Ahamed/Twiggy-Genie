@@ -28,26 +28,31 @@ TOOL_TIMEOUT = 25.0
 def _provider_config() -> list[tuple[str, str, str, str]]:
     primary = os.getenv("AI_PROVIDER", "gemini").strip().lower()
     providers = []
-    for name in [primary, "groq" if primary != "groq" else "gemini"]:
+    order = [primary, "groq" if primary != "groq" else "gemini"]
+    for name in order:
         if name == "gemini":
             key = os.getenv("GEMINI_API_KEY", "")
             model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
             url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+            if key:
+                providers.append(("gemini", key, model, url))
         elif name == "groq":
-            key = os.getenv("GROQ_API_KEY", "")
             model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
             url = "https://api.groq.com/openai/v1/chat/completions"
+            keys = [(f"groq-{index}", os.getenv(f"GROQ_API_KEY_{index}", "")) for index in range(1, 5)]
+            keys.append(("groq", os.getenv("GROQ_API_KEY", "")))  # legacy single-key setting
+            for provider_name, key in keys:
+                if key and all(existing[1] != key for existing in providers):
+                    providers.append((provider_name, key, model, url))
         else:
             continue
-        if key:
-            providers.append((name, key, model, url))
     return providers
 
 
 async def _llm(messages: list[dict], tools: list[dict]) -> dict:
     providers = _provider_config()
     if not providers:
-        raise RuntimeError("Configure GEMINI_API_KEY or GROQ_API_KEY to enable Genie.")
+        raise RuntimeError("Configure GEMINI_API_KEY or GROQ_API_KEY_1 through GROQ_API_KEY_4 to enable Genie.")
     last_error = "No provider responded"
     async with httpx.AsyncClient(timeout=45.0) as client:
         for name, key, model, url in providers:

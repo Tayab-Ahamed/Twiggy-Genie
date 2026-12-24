@@ -19,7 +19,7 @@ Requirements: Python 3.11+, Node.js, npm, and PostgreSQL (SQLite is useful for l
     npm install --prefix web
     Copy-Item .env.example .env
 
-Set DATABASE_URL and PUBLIC_URL in .env. PUBLIC_URL must point to the running service because Genie calls its own /mcp endpoint. Set GEMINI_API_KEY for Gemini or GROQ_API_KEY for Groq; Genie uses Gemini by default and falls back to Groq when configured.
+Set DATABASE_URL and PUBLIC_URL in .env. PUBLIC_URL must point to the running service because Genie calls its own /mcp endpoint. Set GEMINI_API_KEY for Gemini and any of GROQ_API_KEY_1 through GROQ_API_KEY_4 for Groq fallback; Genie uses Gemini by default and tries configured Groq keys in order. The legacy single GROQ_API_KEY setting also works.
 
 Seed the 120 restaurants and 3,000 dishes, then start the API:
 
@@ -55,7 +55,7 @@ Use the returned token as Authorization: Bearer <token> in an MCP client pointed
     .\.venv\Scripts\python.exe scripts\check_secrets.py
     .\.venv\Scripts\python.exe scripts\eval.py
 
-Latest local checks: 54 tests passed; Vite production build succeeded; the secret scan passed against tracked and untracked project files and Git history. The 40-intent live evaluation has not run here because neither GEMINI_API_KEY nor GROQ_API_KEY was present. The evaluation runner stops before creating users in that case. On a full run, eval-results.json reports pass rate, constraint violations, average MCP tool calls, latency, token counts, configured cost estimate, and per-intent database state. Set AI_INPUT_USD_PER_MILLION and AI_OUTPUT_USD_PER_MILLION to the selected model's current rates to estimate cost.
+Latest local checks: 54 tests passed; Vite production build succeeded; the secret scan passed against tracked and untracked project files and Git history. The 40-intent live evaluation has not run here because no Gemini or Groq key was present in Vercel. The evaluation runner stops before creating users in that case. On a full run, eval-results.json reports pass rate, constraint violations, average MCP tool calls, latency, token counts, configured cost estimate, and per-intent database state. Set AI_INPUT_USD_PER_MILLION and AI_OUTPUT_USD_PER_MILLION to the selected model's current rates to estimate cost.
 
 ## AI usage log
 

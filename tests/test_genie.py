@@ -22,6 +22,17 @@ def test_yes_parser_requires_a_clear_short_affirmative():
     assert not genie._explicit_yes("maybe yes")
 
 
+def test_provider_config_uses_four_groq_keys_after_gemini(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-test")
+    for index in range(1, 5):
+        monkeypatch.setenv(f"GROQ_API_KEY_{index}", f"groq-test-{index}")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    providers = genie._provider_config()
+    assert [provider[0] for provider in providers] == ["gemini", "groq-1", "groq-2", "groq-3", "groq-4"]
+    assert [provider[1] for provider in providers[1:]] == [f"groq-test-{i}" for i in range(1, 5)]
+
+
 def test_high_value_order_requires_second_explicit_yes(client, monkeypatch):
     user_id = create_user(client)
     conversation_id = str(uuid.uuid4())
