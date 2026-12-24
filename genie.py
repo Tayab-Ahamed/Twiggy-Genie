@@ -264,6 +264,7 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
     messages = [{"role": "system", "content": SYSTEM + f"\nCustomer profile: diet={user.diet}; city={user.city}; budget=₹{user.budget}; chat allergies={allergens}."}] + history[-24:]
     trace = []
     preview_reply = None
+    cart_changed = False
     budget_match = re.search(r"\b(?:under|below|less than|at most|up to)\s*(?:₹|rs\.?\s*)?(\d+)\b", message, re.I)
     max_total = int(budget_match[1]) if budget_match else None
     usage = {"input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
@@ -294,6 +295,8 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
                 result = await _mcp_request(base_url, token, "tools/call", {"name": name, "arguments": arguments})
                 value = _mcp_value(result)
                 trace.append(name)
+                if name == "add_to_cart" and value.get("items"):
+                    cart_changed = True
                 if name == "preview_order" and isinstance(value, dict) and value.get("confirmation_id"):
                     preview_reply = _record_preview(conversation, value)
                     break
@@ -305,6 +308,17 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
             break
     else:
         reply = "I couldn't finish that request. Please try one step at a time."
+    wants_checkout = re.match(r"^\s*(?:please\s+)?(?:order\b|get me\b)", message, re.I)
+    options_only = re.search(r"\b(?:options only|don't order|do not order|no checkout)\b", message, re.I)
+    if cart_changed and "preview_order" not in trace and wants_checkout and not options_only:
+        # Finish checkout preparation if the model used its turn budget finding a dish.
+        arguments = {"max_total": max_total} if max_total is not None else {}
+        result = await _mcp_request(base_url, token, "tools/call", {"name": "preview_order", "arguments": arguments})
+        trace.append("preview_order")
+        value = _mcp_value(result)
+        reply = (_record_preview(conversation, value) if value.get("confirmation_id")
+                 else value.get("error", "I couldn't preview your cart."))
+        messages = [{"role": "system", "content": SYSTEM}, *history, {"role": "assistant", "content": reply}]
     conversation.messages = json.dumps(messages[1:][-30:], ensure_ascii=False)
     db.commit()
     usage["estimated_cost_usd"] = round(usage["estimated_cost_usd"], 8)

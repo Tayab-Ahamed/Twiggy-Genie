@@ -116,6 +116,34 @@ def test_cart_review_uses_mcp_without_a_model(client, monkeypatch):
         assert db.get(Conversation, result["conversation_id"]).pending_total == 2401
 
 
+def test_explicit_order_still_previews_after_model_turn_budget(client, monkeypatch):
+    user_id = create_user(client)
+    tool_names = iter(["search_restaurants"] * 4 + ["add_to_cart"])
+    used = []
+
+    async def model(messages, tools):
+        return {"tool_calls": [{"id": str(uuid.uuid4()), "function": {"name": next(tool_names)}}]}
+
+    async def fake_mcp(base_url, token, method, params=None):
+        if method == "tools/list":
+            return {"tools": []}
+        used.append((params["name"], params["arguments"]))
+        items = [{"quantity": 1, "name": "Dosa"}]
+        result = {"items": items} if params["name"] == "add_to_cart" else {}
+        if params["name"] == "preview_order":
+            result = {"confirmation_id": "private-preview-id", "total": 270,
+                      "items": items, "eta_minutes": 20, "address": "Bengaluru"}
+        return {"structuredContent": result}
+
+    monkeypatch.setattr(genie, "_llm", model)
+    monkeypatch.setattr(genie, "_mcp_request", fake_mcp)
+    with SessionLocal() as db:
+        result = asyncio.run(genie.chat_turn(db, db.get(User, user_id), "Get me lunch under 300"))
+    assert used[-1] == ("preview_order", {"max_total": 300})
+    assert "₹270" in result["reply"]
+    assert "place_order" not in result["tool_trace"]
+
+
 def test_vague_chat_asks_one_question_without_provider_or_tool_call(client):
     user_id = create_user(client)
     with SessionLocal() as db:
