@@ -27,3 +27,9 @@ test("keeps HTML-looking output as inert text", () => {
     { type: "paragraph", children: [{ type: "text", text: "<img src=x onerror=alert(1)>" }] },
   ]);
 });
+
+test("renders model comparison tables and keeps the closing paragraph separate", () => {
+  const blocks = parseMessage("A few options\n| Dish | Price |\n| :--- | ---: |\n| **Idli** | ₹120 |\nPick a dish.");
+  assert.deepEqual(blocks.map((block) => block.type), ["paragraph", "table", "paragraph"]);
+  assert.deepEqual(blocks[1].rows, [[[{ type: "strong", text: "Idli" }], [{ type: "text", text: "₹120" }]]]);
+});

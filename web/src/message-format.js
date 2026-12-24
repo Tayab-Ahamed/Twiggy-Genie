@@ -13,6 +13,12 @@ function parseInline(text) {
   });
 }
 
+function tableCells(line) {
+  const row = line?.trim();
+  if (!row?.startsWith("|") || !row.endsWith("|")) return [];
+  return row.slice(1, -1).split("|").map((cell) => cell.trim());
+}
+
 export function parseMessage(text) {
   const blocks = [];
   let paragraph = [];
@@ -30,7 +36,26 @@ export function parseMessage(text) {
     }
   };
 
-  text.split("\n").forEach((line) => {
+  const lines = text.split("\n");
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const headers = tableCells(line);
+    const dividers = tableCells(lines[index + 1]);
+    if (headers.length > 1 && headers.length === dividers.length
+        && dividers.every((cell) => /^:?-{3,}:?$/.test(cell))) {
+      flushParagraph();
+      flushList();
+      const rows = [];
+      index += 1;
+      let cells = tableCells(lines[index + 1]);
+      while (cells.length === headers.length) {
+        rows.push(cells.map(parseInline));
+        index += 1;
+        cells = tableCells(lines[index + 1]);
+      }
+      blocks.push({ type: "table", headers: headers.map(parseInline), rows });
+      continue;
+    }
     const match = line.match(/^\s*(?:(- |\* |\+ )|(\d+[.)]\s+))(.+)$/);
     if (match) {
       flushParagraph();
@@ -38,12 +63,12 @@ export function parseMessage(text) {
       if (list && list.ordered !== ordered) flushList();
       if (!list) list = { ordered, items: [] };
       list.items.push(match[3]);
-      return;
+      continue;
     }
     flushList();
     if (!line.trim()) flushParagraph();
     else paragraph.push(line.trim());
-  });
+  }
   flushList();
   flushParagraph();
   return blocks;

@@ -30,6 +30,14 @@ function MessageText({ text }) {
   return <div className="formatted-message">{parseMessage(text).map((block, index) => {
     const key = "block-" + index;
     if (block.type === "paragraph") return <p key={key}>{renderTokens(block.children, key)}</p>;
+    if (block.type === "table") return <div key={key} className="message-table" role="region" aria-label="Comparison table" tabIndex={0}>
+      <table>
+        <thead><tr>{block.headers.map((cell, column) => <th key={column} scope="col">{renderTokens(cell, `${key}-head-${column}`)}</th>)}</tr></thead>
+        <tbody>{block.rows.map((row, rowIndex) => <tr key={rowIndex}>
+          {row.map((cell, column) => <td key={column}>{renderTokens(cell, `${key}-${rowIndex}-${column}`)}</td>)}
+        </tr>)}</tbody>
+      </table>
+    </div>;
     const List = block.type === "ordered-list" ? "ol" : "ul";
     return <List key={key}>{block.items.map((item, itemIndex) => <li key={key + "-" + itemIndex}>{renderTokens(item, key + "-" + itemIndex)}</li>)}</List>;
   })}</div>;
