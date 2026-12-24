@@ -12,7 +12,7 @@
                                         ├── guardrails.py
                                         └── Neon Postgres
 
-FastAPI serves the API and MCP endpoints as one Vercel deployment. The Vite build is copied into Vercel's `public/` directory and served from its CDN, while the local FastAPI app serves `web/dist`. The MCP server uses the official MCPServer API and Streamable HTTP. There is no agent framework or background worker.
+FastAPI serves the no-store HTML shell, API, and MCP endpoints as one Vercel deployment. Hashed Vite assets are copied into Vercel's `public/assets/` directory and served from its CDN, while the local FastAPI app serves `web/dist`. The MCP server uses the official MCPServer API and Streamable HTTP. There is no agent framework or background worker.
 
 ## Data model
 

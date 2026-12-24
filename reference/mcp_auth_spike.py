@@ -149,7 +149,7 @@ if web_dist.exists():
 
     @app.get("/")
     def index():
-        return FileResponse(web_dist / "index.html")
+        return FileResponse(web_dist / "index.html", headers={"Cache-Control": "no-store"})
 
 
 # Keep the MCP ASGI app at the root mount: its own route is `/mcp`.
