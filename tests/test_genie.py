@@ -63,3 +63,21 @@ def test_chat_allergens_are_added_to_session_constraints(client):
     with SessionLocal() as db:
         conversation = db.get(Conversation, conversation_id)
         assert json.loads(conversation.session_allergens) == ["peanut"]
+
+
+def test_vague_chat_asks_one_question_without_provider_or_tool_call(client):
+    user_id = create_user(client)
+    with SessionLocal() as db:
+        user = db.get(User, user_id)
+        reply = asyncio.run(genie.chat_turn(db, user, "something nice"))
+    assert reply["reply"].endswith("?")
+    assert reply["tool_trace"] == []
+
+
+def test_make_it_two_without_an_existing_item_asks_what_item(client):
+    user_id = create_user(client)
+    with SessionLocal() as db:
+        user = db.get(User, user_id)
+        reply = asyncio.run(genie.chat_turn(db, user, "make it two"))
+    assert "What item" in reply["reply"]
+    assert reply["tool_trace"] == []
