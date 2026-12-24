@@ -258,7 +258,7 @@ function App() {
         <div className="welcome">
           <div className="welcome-copy">
           <p className="eyebrow">Find your next meal</p>
-          <h1 id="conversation-title">What are you<br /> in the mood for?</h1>
+          <h1 id="conversation-title">What sounds<br /> good today?</h1>
           <p className="subtle">A dish, a craving, a budget. Start anywhere.</p>
           </div>
           <figure className="welcome-food">
