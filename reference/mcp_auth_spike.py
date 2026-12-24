@@ -1,6 +1,7 @@
 import contextlib
 import os
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
@@ -12,7 +13,9 @@ from mcp.server.auth.settings import AuthSettings
 
 from api import router as api_router
 from auth import as_utc, user_for_api_token
+import commerce
 from db import Base, SessionLocal, engine
+from models import User
 
 import models  # Register all tables before create_all.
 
@@ -44,11 +47,69 @@ mcp = MCPServer(
 )
 
 
+def _call_as_user(operation, *args, write: bool = False, **kwargs):
+    token = get_access_token()
+    with SessionLocal() as db:
+        user = db.get(User, token.subject or "")
+        if user is None:
+            raise ValueError("Authenticated user no longer exists")
+        try:
+            result = operation(db, user, *args, **kwargs)
+            if write:
+                db.commit()
+            return result
+        except commerce.CommerceError as exc:
+            db.rollback()
+            raise ValueError(str(exc)) from exc
+
+
 @mcp.tool()
-def whoami() -> dict[str, str]:
-    """Return the caller's user id."""
-    user = get_access_token().subject
-    return {"user": user or ""}
+def search_restaurants(query: str | None = None, cuisine: str | None = None,
+                       city: str | None = None, limit: int = 20) -> list[dict[str, Any]]:
+    """Search open restaurants matching the user's city and dietary profile."""
+    return _call_as_user(commerce.search_restaurants, query=query, cuisine=cuisine, city=city, limit=limit)
+
+
+@mcp.tool()
+def get_menu(restaurant_id: str) -> dict[str, Any]:
+    """Get a restaurant menu filtered for the user's diet and allergens."""
+    return _call_as_user(commerce.get_menu, restaurant_id)
+
+
+@mcp.tool()
+def add_to_cart(dish_id: str, quantity: int = 1) -> dict[str, Any]:
+    """Add a dish by its unique dish id to the user's one-restaurant cart."""
+    return _call_as_user(commerce.add_to_cart, dish_id, quantity, write=True)
+
+
+@mcp.tool()
+def view_cart() -> dict[str, Any]:
+    """View the authenticated user's current cart and total."""
+    return _call_as_user(commerce.view_cart)
+
+
+@mcp.tool()
+def preview_order(max_total: int | None = None) -> dict[str, Any]:
+    """Validate and preview the cart; an optional maximum total is enforced."""
+    return _call_as_user(commerce.preview_order, max_total, write=True)
+
+
+@mcp.tool()
+def place_order(confirmation_id: str, confirm_high_value: bool = False) -> dict[str, Any]:
+    """Place an order using a live preview id; high-value orders need the explicit flag."""
+    return _call_as_user(commerce.place_order, confirmation_id, confirm_high_value, write=True)
+
+
+@mcp.tool()
+def track_order(order_id: str) -> dict[str, Any]:
+    """Get the current time-derived status of one of the user's orders."""
+    return _call_as_user(commerce.track_order, order_id)
+
+
+@mcp.tool()
+def cancel_order(order_id: str) -> dict[str, Any]:
+    """Cancel an order while its status is PLACED or ACCEPTED."""
+    return _call_as_user(commerce.cancel_order, order_id, write=True)
 
 
 mcp_app = mcp.streamable_http_app(stateless_http=True, json_response=True, host="0.0.0.0")

@@ -102,7 +102,7 @@ def test_eval_tokens_are_fresh_hashed_and_work_with_mcp(client):
     called = client.post(
         "/mcp",
         headers=headers,
-        json={"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "whoami", "arguments": {}}},
+        json={"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "view_cart", "arguments": {}}},
     )
     denied = client.post(
         "/mcp",
@@ -110,7 +110,10 @@ def test_eval_tokens_are_fresh_hashed_and_work_with_mcp(client):
         json={"jsonrpc": "2.0", "id": 3, "method": "tools/list", "params": {}},
     )
     assert listed.status_code == 200
-    assert called.json()["result"]["structuredContent"]["user"] == row_a.user_id
+    names = {tool["name"] for tool in listed.json()["result"]["tools"]}
+    assert names == {"search_restaurants", "get_menu", "add_to_cart", "view_cart", "preview_order",
+                     "place_order", "track_order", "cancel_order"}
+    assert called.json()["result"]["structuredContent"]["items"] == []
     assert denied.status_code == 401
 
 
@@ -133,10 +136,10 @@ def test_short_lived_mcp_token_is_server_side_and_expires_soon(client):
             "Accept": "application/json, text/event-stream",
             "Content-Type": "application/json",
         },
-        json={"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "whoami", "arguments": {}}},
+        json={"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "view_cart", "arguments": {}}},
     )
     assert response.status_code == 200
-    assert response.json()["result"]["structuredContent"]["user"] == user_id
+    assert response.json()["result"]["structuredContent"]["items"] == []
 
 
 def test_eval_token_rejects_invalid_profile_and_expired_tokens(client):
