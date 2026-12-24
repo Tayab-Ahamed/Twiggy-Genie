@@ -124,6 +124,10 @@ web_dist = Path(__file__).resolve().parents[1] / "web" / "dist"
 @contextlib.asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)
+    from scripts.seed import seed_if_empty
+
+    with SessionLocal.begin() as db:
+        seed_if_empty(db)
     async with mcp.session_manager.run():
         yield
 
