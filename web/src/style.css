@@ -240,7 +240,9 @@ a { color: inherit; }
 .cart-total { display: flex; justify-content: space-between; padding: 15px 0 6px; color: var(--muted); font-size: 12px; }
 .cart-total b { color: var(--ink); font-size: 15px; }
 .budget-note { padding: 9px 10px; border-radius: 8px; background: #f0f2e9; color: #526b4d; font-size: 11px; line-height: 1.5; }
-.checkout-note { margin: 9px 0 0; color: var(--soft); font-size: 10px; line-height: 1.5; }
+.checkout-review { width: 100%; min-height: 44px; margin-top: 12px; border: 0; border-radius: 8px; background: #173f30; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.checkout-review:hover:not(:disabled) { background: #28533e; }
+.checkout-review:disabled { opacity: .65; cursor: wait; }
 .orders-section { padding: 19px 22px 18px; border-top: 1px solid var(--line); }
 .order-heading h2 { font-size: 21px; }
 .orders { padding-top: 8px; }

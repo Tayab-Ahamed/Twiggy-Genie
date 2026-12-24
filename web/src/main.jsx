@@ -94,11 +94,11 @@ function App() {
     }
   }
 
-  async function send(event) {
+  async function send(event, message = draft) {
     event.preventDefault();
-    const text = draft.trim();
+    const text = message.trim();
     if (!text || busy) return;
-    setDraft("");
+    if (message === draft) setDraft("");
     setError("");
     setBusy(true);
     setStreamState("Checking your request");
@@ -312,7 +312,8 @@ function App() {
             </div>)}</div>
             <div className="cart-total"><span>Subtotal</span><b>₹{cart.total}</b></div>
             {cart.budget_warning && <p className="budget-note" role="status">{cart.budget_warning}</p>}
-            <p className="checkout-note">Ask Twiggy to preview your order when you’re ready.</p>
+            <button className="checkout-review" type="button" disabled={busy}
+              onClick={(event) => send(event, "Preview my cart")}>Review order</button>
           </> : <div className="empty-cart">
             <span className="empty-plate" aria-hidden="true"><span /></span>
             <b>A good meal starts with a craving</b>

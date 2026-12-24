@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import re
 import uuid
@@ -23,6 +24,7 @@ from sqlalchemy import select
 YES = {"yes", "yes please", "yeah", "yep", "yup", "confirm", "confirmed", "go ahead", "do it", "place it", "place the order"}
 NO = {"no", "no thanks", "cancel", "stop", "do not place it", "don't place it"}
 TOOL_TIMEOUT = 25.0
+logger = logging.getLogger(__name__)
 
 
 def _provider_config() -> list[tuple[str, str, str, str]]:
@@ -37,7 +39,7 @@ def _provider_config() -> list[tuple[str, str, str, str]]:
             if key:
                 providers.append(("gemini", key, model, url))
         elif name == "groq":
-            model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+            model = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
             url = "https://api.groq.com/openai/v1/chat/completions"
             keys = [(f"groq-{index}", os.getenv(f"GROQ_API_KEY_{index}", "")) for index in range(1, 5)]
             keys.append(("groq", os.getenv("GROQ_API_KEY", "")))  # legacy single-key setting
@@ -53,13 +55,16 @@ async def _llm(messages: list[dict], tools: list[dict]) -> dict:
     providers = _provider_config()
     if not providers:
         raise RuntimeError("Configure GEMINI_API_KEY or GROQ_API_KEY_1 through GROQ_API_KEY_4 to enable Genie.")
-    last_error = "No provider responded"
+    failures = set()
     async with httpx.AsyncClient(timeout=45.0) as client:
         for name, key, model, url in providers:
+            provider = name.split("-", 1)[0]
+            payload = {"model": model, "messages": messages, "tools": tools, "tool_choice": "auto"}
+            if model in {"gemini-2.5-flash", "gemini-2.5-flash-lite"}:
+                payload["reasoning_effort"] = "none"
             for attempt in range(3):
                 try:
-                    response = await client.post(url, headers={"Authorization": f"Bearer {key}"},
-                        json={"model": model, "messages": messages, "tools": tools, "tool_choice": "auto"})
+                    response = await client.post(url, headers={"Authorization": f"Bearer {key}"}, json=payload)
                     if response.status_code == 429 and attempt < 2:
                         await asyncio.sleep(0.5 * (2 ** attempt))
                         continue
@@ -68,10 +73,14 @@ async def _llm(messages: list[dict], tools: list[dict]) -> dict:
                     result["_provider"] = name
                     result["_usage"] = response.json().get("usage", {})
                     return result
-                except Exception as exc:
-                    last_error = f"{name}: {type(exc).__name__}"
+                except httpx.HTTPStatusError as exc:
+                    failures.add(f"{provider} HTTP {exc.response.status_code}")
                     break
-    raise RuntimeError(f"AI providers unavailable ({last_error}).")
+                except (httpx.RequestError, ValueError, KeyError, IndexError) as exc:
+                    failures.add(f"{provider} {type(exc).__name__}")
+                    break
+    logger.warning("Genie model requests failed: %s", ", ".join(sorted(failures)))
+    raise RuntimeError("AI providers unavailable (try again shortly).")
 
 
 async def _mcp_request(base_url: str, token: str, method: str, params: dict | None = None) -> dict:
@@ -111,6 +120,16 @@ def _explicit_yes(message: str) -> bool:
 
 def _explicit_no(message: str) -> bool:
     return re.sub(r"[.!\s]+$", "", message.strip().casefold()) in NO
+
+
+def _record_preview(conversation: Conversation, preview: dict) -> str:
+    conversation.pending_confirmation = preview.pop("confirmation_id")
+    conversation.pending_total = preview["total"]
+    conversation.high_value_stage = False
+    items = ", ".join(f"{item['quantity']} × {item['name']}" for item in preview["items"])
+    return (f"**Order preview**\n\n{items}\n\n**Total: ₹{preview['total']}** · "
+            f"About {preview['eta_minutes']} min\n\nDelivery: {preview['address']}\n\n"
+            "Reply **yes** to confirm or **no** to keep your cart.")
 
 
 def _allergens_mentioned(message: str, existing: list[str]) -> list[str]:
@@ -169,6 +188,23 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
     history = json.loads(conversation.messages)
     allergens = _allergens_mentioned(message, json.loads(conversation.session_allergens))
     conversation.session_allergens = json.dumps(allergens)
+    base_url = os.getenv("PUBLIC_URL", "http://localhost:8000")
+
+    if message.strip().casefold().rstrip(".!?") == "preview my cart":
+        token = issue_api_token(db, user, "mcp", MCP_TOKEN_TTL)
+        db.add(McpTokenConstraints(token_hash=hash_token(token), allergens=conversation.session_allergens))
+        conversation.pending_confirmation = None
+        conversation.pending_total = None
+        conversation.high_value_stage = False
+        db.commit()
+        result = await _mcp_request(base_url, token, "tools/call", {"name": "preview_order", "arguments": {}})
+        preview = _mcp_value(result)
+        reply = (_record_preview(conversation, preview) if preview.get("confirmation_id")
+                 else preview.get("error", "I couldn't preview your cart."))
+        history.extend([{"role": "user", "content": message}, {"role": "assistant", "content": reply}])
+        conversation.messages = json.dumps(history[-30:], ensure_ascii=False)
+        db.commit()
+        return {"conversation_id": conversation.id, "reply": reply, "tool_trace": ["preview_order"]}
 
     if conversation.pending_confirmation:
         if _explicit_no(message):
@@ -192,7 +228,7 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
             token = issue_api_token(db, user, "mcp", MCP_TOKEN_TTL)
             db.add(McpTokenConstraints(token_hash=hash_token(token), allergens=conversation.session_allergens))
             db.commit()
-            result = await _mcp_request(os.getenv("PUBLIC_URL", "http://localhost:8000"), token, "tools/call",
+            result = await _mcp_request(base_url, token, "tools/call",
                 {"name": "place_order", "arguments": {"confirmation_id": raw_id,
                  "confirm_high_value": bool(conversation.pending_total and conversation.pending_total > 2000 and conversation.high_value_stage)}})
             order = _mcp_value(result)
@@ -223,12 +259,11 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
     token = issue_api_token(db, user, "mcp", MCP_TOKEN_TTL)
     db.add(McpTokenConstraints(token_hash=hash_token(token), allergens=conversation.session_allergens))
     db.commit()
-    base_url = os.getenv("PUBLIC_URL", "http://localhost:8000")
     listed = await _mcp_request(base_url, token, "tools/list")
     tools = _mcp_tools(listed)
     messages = [{"role": "system", "content": SYSTEM + f"\nCustomer profile: diet={user.diet}; city={user.city}; budget=₹{user.budget}; chat allergies={allergens}."}] + history[-24:]
     trace = []
-    preview = None
+    preview_reply = None
     budget_match = re.search(r"\b(?:under|below|less than|at most|up to)\s*(?:₹|rs\.?\s*)?(\d+)\b", message, re.I)
     max_total = int(budget_match[1]) if budget_match else None
     usage = {"input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
@@ -260,18 +295,11 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
                 value = _mcp_value(result)
                 trace.append(name)
                 if name == "preview_order" and isinstance(value, dict) and value.get("confirmation_id"):
-                    conversation.pending_confirmation = value.pop("confirmation_id")
-                    conversation.pending_total = value.get("total")
-                    conversation.high_value_stage = False
-                    preview = value
+                    preview_reply = _record_preview(conversation, value)
+                    break
             messages.append({"role": "tool", "tool_call_id": call["id"], "name": name, "content": json.dumps(value, ensure_ascii=False)})
-            if preview is not None:
-                items = ", ".join(f"{item['quantity']} × {item['name']}" for item in preview["items"])
-                reply = (f"**Order preview**\n\n{items}\n\n**Total: ₹{preview['total']}** · "
-                         f"About {preview['eta_minutes']} min\n\nDelivery: {preview['address']}\n\n"
-                         "Reply **yes** to confirm or **no** to keep your cart.")
-                break
-        if preview is not None:
+        if preview_reply is not None:
+            reply = preview_reply
             # Save clean conversational context for the next user turn.
             messages = [{"role": "system", "content": SYSTEM}, *history, {"role": "assistant", "content": reply}]
             break

@@ -94,6 +94,28 @@ def test_checkout_rejection_does_not_claim_an_order(client, monkeypatch):
         assert db.get(Conversation, conversation_id).pending_confirmation is None
 
 
+def test_cart_review_uses_mcp_without_a_model(client, monkeypatch):
+    user_id = create_user(client)
+
+    async def fake_mcp(base_url, token, method, params):
+        assert method == "tools/call" and params["name"] == "preview_order"
+        return {"structuredContent": {"confirmation_id": "private-preview-id", "total": 2401,
+                                     "items": [{"quantity": 7, "name": "Mysore Masala Dosa"}],
+                                     "eta_minutes": 12, "address": "Bengaluru"}}
+
+    async def model_unavailable(*args):
+        raise AssertionError("Review order must not depend on a model")
+
+    monkeypatch.setattr(genie, "_mcp_request", fake_mcp)
+    monkeypatch.setattr(genie, "_llm", model_unavailable)
+    with SessionLocal() as db:
+        result = asyncio.run(genie.chat_turn(db, db.get(User, user_id), "Preview my cart"))
+        assert result["tool_trace"] == ["preview_order"]
+        assert "₹2401" in result["reply"]
+        assert "private-preview-id" not in result["reply"]
+        assert db.get(Conversation, result["conversation_id"]).pending_total == 2401
+
+
 def test_vague_chat_asks_one_question_without_provider_or_tool_call(client):
     user_id = create_user(client)
     with SessionLocal() as db:
