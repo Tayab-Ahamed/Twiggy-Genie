@@ -19,7 +19,7 @@ Requirements: Python 3.11+, Node.js, npm, and PostgreSQL (SQLite is useful for l
     npm install --prefix web
     Copy-Item .env.example .env
 
-Set DATABASE_URL and PUBLIC_URL in .env. PUBLIC_URL must point to the running service because Genie calls its own /mcp endpoint. Set GEMINI_API_KEY for Gemini and any of GROQ_API_KEY_1 through GROQ_API_KEY_4 for Groq fallback; Genie uses Gemini by default and tries configured Groq keys in order. The legacy single GROQ_API_KEY setting also works.
+Set DATABASE_URL and PUBLIC_URL in .env. PUBLIC_URL must point to the running service because Genie calls its own /mcp endpoint. Set GEMINI_API_KEY for Gemini and any of GROQ_API_KEY_1 through GROQ_API_KEY_4 for Groq fallback; Genie uses Gemini by default and tries configured Groq keys in order. The live project currently has Gemini and three Groq fallback keys. The legacy single GROQ_API_KEY setting also works.
 
 Seed the 120 restaurants and 3,000 dishes, then start the API:
 
@@ -31,7 +31,7 @@ Open http://localhost:8000. Vercel needs DATABASE_URL, PUBLIC_URL, AI_PROVIDER, 
 
 ## Sign-in and test access
 
-There are no shared demo passwords. Create a test login from the app's signup form; it sets an HttpOnly session cookie. Signup accepts a city and diet. Allergens and address can be updated from the authenticated profile API.
+The production demo account is `test-twiggy-20261224@example.com` with password `TwiggyDemo!2026-12-24`. It uses a vegetarian profile in Bengaluru and contains no personal data. You can also create a separate test login from the signup form; signup sets an HttpOnly session cookie and accepts a city and diet. Allergens and address can be updated from the authenticated profile API.
 
 For an MCP test user, create a fresh eval token:
 
@@ -44,7 +44,7 @@ Use the returned token as Authorization: Bearer <token> in an MCP client pointed
 - Cookie signup, login, logout, profile, and fresh evaluation tokens: implemented.
 - Search and menu filters, user-owned cart and orders, preview, ETA, confirmation, cancellation, and time-derived tracking: implemented.
 - Eight typed MCP tools backed by the shared commerce layer: implemented.
-- Genie Gemini-first/Groq-fallback tool loop, MCP calls, chat allergy constraints, and code-enforced confirmation flow: implemented. Live LLM use needs a configured provider key.
+- Genie Gemini-first/Groq-fallback tool loop, MCP calls, chat allergy constraints, and code-enforced confirmation flow: implemented. Gemini and three Groq fallback keys are configured for production.
 - React sign-in, streamed chat, MCP tool trace, cart, recent orders, and finite SSE status stream: implemented.
 - Forty-intent evaluator: implemented. A full run needs model keys and a DATABASE_URL shared with the PUBLIC_URL MCP server.
 
@@ -55,11 +55,11 @@ Use the returned token as Authorization: Bearer <token> in an MCP client pointed
     .\.venv\Scripts\python.exe scripts\check_secrets.py
     .\.venv\Scripts\python.exe scripts\eval.py
 
-Latest local checks: 55 tests passed; the Vite production build succeeded; the secret scan passed against tracked and untracked project files and Git history. The 40-intent evaluation has not run because `scripts/eval.py` needs provider keys and a database URL in its local environment; production secrets stay in Vercel. On a full run, `eval-results.json` reports pass rate, constraint violations, average MCP tool calls, latency, token counts, configured cost estimate, and per-intent database state. Set `AI_INPUT_USD_PER_MILLION` and `AI_OUTPUT_USD_PER_MILLION` to the selected model's current rates to estimate cost.
+Latest local checks: 55 tests passed; the Vite production build succeeded; the secret scan passed against tracked and untracked project files and Git history. The 40-intent evaluation has not run from this checkout because `scripts/eval.py` needs provider keys and a database URL in its local environment; production secrets stay in Vercel. On a full run, `eval-results.json` reports pass rate, constraint violations, average MCP tool calls, latency, token counts, configured cost estimate, and per-intent database state. Set `AI_INPUT_USD_PER_MILLION` and `AI_OUTPUT_USD_PER_MILLION` to the selected model's current rates to estimate cost.
 
 ## AI usage log
 
-AI assistance was used to inspect the supplied brief and data, draft and revise code, and explain test failures. The implementation was reviewed against SPEC.md; deterministic safety checks and tests remain in application code. Restaurant descriptions are excluded from tool responses and are never sent to the model. No API secret or user password is included in this repository. Live model evaluation remains pending until a provider key is configured.
+AI assistance was used to inspect the supplied brief and data, draft and revise code, and explain test failures. The implementation was reviewed against SPEC.md; deterministic safety checks and tests remain in application code. Restaurant descriptions are excluded from tool responses and are never sent to the model. The public demo login above is intentionally included for reviewers; no API keys or personal account passwords are included. The login-page food photograph is from [Unsplash](https://unsplash.com/photos/a-plate-of-food-5oF7d_hPJG4). Live model evaluation remains pending because the runner needs provider and database credentials locally.
 
 ## Walkthrough references
 

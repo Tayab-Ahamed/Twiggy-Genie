@@ -6,4 +6,6 @@ I changed the shared test client fixture to run the id-preserving seed before yi
 
 This is why a route test needs to control both schema and reference data, and why persistent local test databases need unique test identifiers.
 
-The first live Vercel smoke test also exposed a production-only startup race: two cold function instances both ran Postgres `create_all`, and one failed with a duplicate `pg_type` entry. I put schema creation and seed initialization under one Postgres transaction advisory lock, and changed the initial dataset load to batched inserts. The next deployment needs the live smoke test repeated to confirm the fix.
+The first live Vercel smoke test also exposed a production-only startup race: two cold function instances both ran Postgres `create_all`, and one failed with a duplicate `pg_type` entry. I put schema creation and seed initialization under one Postgres transaction advisory lock, and changed the initial dataset load to batched inserts. Later live smoke tests passed.
+
+The homepage then rendered its HTML while the newly built JavaScript and CSS assets returned 404, leaving an empty React root. The FastAPI function could read the Vite build, but Vercel had not published the generated files as static assets. The build now copies `web/dist` into `public/`, which Vercel serves from its CDN. The live HTML, JS, and CSS now return successfully, and the sign-in screen renders in Edge.

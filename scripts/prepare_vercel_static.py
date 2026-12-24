@@ -12,6 +12,8 @@ DESTINATION = ROOT / "public"
 def main() -> None:
     if not SOURCE.is_dir():
         raise SystemExit(f"Frontend build directory not found: {SOURCE}")
+    if DESTINATION.exists():
+        shutil.rmtree(DESTINATION)
     DESTINATION.mkdir(parents=True, exist_ok=True)
     shutil.copytree(SOURCE, DESTINATION, dirs_exist_ok=True)
     print(f"Copied frontend assets to {DESTINATION}")
