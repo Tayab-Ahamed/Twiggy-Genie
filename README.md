@@ -2,6 +2,8 @@
 
 Twiggy Genie is a food ordering demo with a FastAPI commerce API, an authenticated MCP server, and a React chat and cart UI. The same commerce functions and guardrails serve REST and MCP.
 
+[![Quality checks](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/workflows/ci.yml/badge.svg)](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/workflows/ci.yml)
+
 ## Live service
 
 - App: https://twiggy-genie-six-mu.vercel.app
@@ -63,7 +65,12 @@ AI assistance was used to inspect the supplied brief and data, draft and revise 
 
 ## Walkthrough references
 
+- Five-minute demo and code walkthrough: [WALKTHROUGH.md](WALKTHROUGH.md).
 - Guardrails and confirmation behavior: guardrails.py, commerce.py, and genie.py.
 - MCP and authentication: reference/mcp_auth_spike.py and auth.py.
 - Architecture, data model, and trade-offs: ARCHITECTURE.md.
 - A real failure and fix: FAILURE_LOG.md.
+
+## Continuous integration
+
+Every push and pull request runs the 55-test suite, builds the Vite frontend from the committed lockfile, and scans the full Git history for secrets. The 40-intent live model evaluation stays manual because it requires a provider key and a database URL shared with the deployed MCP endpoint.
