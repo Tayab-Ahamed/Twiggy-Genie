@@ -59,6 +59,7 @@ async def _llm(messages: list[dict], tools: list[dict]) -> dict:
                     response.raise_for_status()
                     result = response.json()["choices"][0]["message"]
                     result["_provider"] = name
+                    result["_usage"] = response.json().get("usage", {})
                     return result
                 except Exception as exc:
                     last_error = f"{name}: {type(exc).__name__}"
@@ -181,8 +182,17 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
     tools = _mcp_tools(listed)
     messages = [{"role": "system", "content": SYSTEM + f"\nCustomer profile: diet={user.diet}; city={user.city}; budget=₹{user.budget}; chat allergies={allergens}."}] + history[-24:]
     trace = []
+    usage = {"input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
     for _ in range(5):
         assistant = await _llm(messages, tools)
+        counts = assistant.pop("_usage", {})
+        input_tokens = int(counts.get("prompt_tokens", 0) or 0)
+        output_tokens = int(counts.get("completion_tokens", 0) or 0)
+        usage["input_tokens"] += input_tokens
+        usage["output_tokens"] += output_tokens
+        input_rate = float(os.getenv("AI_INPUT_USD_PER_MILLION", "0"))
+        output_rate = float(os.getenv("AI_OUTPUT_USD_PER_MILLION", "0"))
+        usage["estimated_cost_usd"] += (input_tokens * input_rate + output_tokens * output_rate) / 1_000_000
         calls = assistant.get("tool_calls") or []
         messages.append({"role": "assistant", "content": assistant.get("content"), "tool_calls": calls} if calls else {"role": "assistant", "content": assistant.get("content", "")})
         if not calls:
@@ -206,4 +216,5 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
     history.extend(messages[1:])
     conversation.messages = json.dumps(history[-30:], ensure_ascii=False)
     db.commit()
-    return {"conversation_id": conversation.id, "reply": reply, "tool_trace": trace}
+    usage["estimated_cost_usd"] = round(usage["estimated_cost_usd"], 8)
+    return {"conversation_id": conversation.id, "reply": reply, "tool_trace": trace, "usage": usage}
