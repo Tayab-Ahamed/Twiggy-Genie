@@ -11,5 +11,8 @@ from app import app
 @pytest.fixture(scope="session")
 def client():
     with TestClient(app) as test_client:
+        from scripts.seed import seed
+
+        seed()
         yield test_client
 

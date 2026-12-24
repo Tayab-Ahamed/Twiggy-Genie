@@ -23,6 +23,7 @@ from auth import (
 )
 from db import SessionLocal
 from models import AuthSession, User
+import commerce
 
 
 router = APIRouter(prefix="/api")
@@ -80,6 +81,92 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
     if user is None:
         raise HTTPException(status_code=401, detail="Not authenticated")
     return user
+
+
+def _commerce_call(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except commerce.CommerceError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+class AddCartItem(BaseModel):
+    dish_id: str = Field(min_length=5, max_length=8)
+    quantity: int = Field(default=1, ge=1, le=20)
+
+
+class CartQuantity(BaseModel):
+    quantity: int = Field(ge=0, le=20)
+
+
+class PreviewRequest(BaseModel):
+    max_total: int | None = Field(default=None, ge=0)
+
+
+class PlaceOrderRequest(BaseModel):
+    confirmation_id: str = Field(min_length=20)
+    confirm_high_value: bool = False
+
+
+@router.get("/restaurants")
+def restaurants(query: str | None = None, cuisine: str | None = None, city: str | None = None,
+                limit: int = 20, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return {"restaurants": commerce.search_restaurants(db, user, query=query, cuisine=cuisine, city=city, limit=limit)}
+
+
+@router.get("/restaurants/{restaurant_id}/menu")
+def menu(restaurant_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return _commerce_call(commerce.get_menu, db, user, restaurant_id)
+
+
+@router.get("/cart")
+def cart(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return commerce.view_cart(db, user)
+
+
+@router.post("/cart/items")
+def add_cart_item(body: AddCartItem, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    result = _commerce_call(commerce.add_to_cart, db, user, body.dish_id, body.quantity)
+    db.commit()
+    return result
+
+
+@router.patch("/cart/items/{dish_id}")
+def update_cart_item(dish_id: str, body: CartQuantity, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    result = _commerce_call(commerce.set_cart_quantity, db, user, dish_id, body.quantity)
+    db.commit()
+    return result
+
+
+@router.post("/orders/preview")
+def order_preview(body: PreviewRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    result = _commerce_call(commerce.preview_order, db, user, body.max_total)
+    db.commit()
+    return result
+
+
+@router.post("/orders")
+def create_order(body: PlaceOrderRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    result = _commerce_call(commerce.place_order, db, user, body.confirmation_id, body.confirm_high_value)
+    db.commit()
+    return result
+
+
+@router.get("/orders")
+def orders(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return {"orders": commerce.list_orders(db, user)}
+
+
+@router.get("/orders/{order_id}")
+def order_status(order_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return _commerce_call(commerce.track_order, db, user, order_id)
+
+
+@router.post("/orders/{order_id}/cancel")
+def cancel(order_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    result = _commerce_call(commerce.cancel_order, db, user, order_id)
+    db.commit()
+    return result
 
 
 @router.post("/auth/signup", status_code=201)
