@@ -66,6 +66,10 @@ function App() {
   }, []);
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [user]);
+
+  useEffect(() => {
     if (bottom.current) bottom.current.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages]);
 
