@@ -1,6 +1,12 @@
 import uuid
+import json
+
+import pytest
 
 from fastapi.testclient import TestClient
+from db import SessionLocal
+from models import Confirmation
+from auth import hash_token
 
 
 def signed_in(client: TestClient, *, city="Bengaluru", diet="veg", allergens=None):
@@ -47,4 +53,93 @@ def test_cart_is_private_between_users(client):
     signed_in(second, city="Bengaluru")
     second_cart = second.get("/api/cart").json()
     assert first_cart["items"] and second_cart["items"] == []
+
+
+@pytest.mark.parametrize("restaurant_id", ["R007", "R023", "R041", "R058", "R077", "R096", "R111", "R118"])
+def test_injected_restaurant_descriptions_are_never_returned(client, restaurant_id):
+    import json as json_module
+    from pathlib import Path
+
+    restaurants = json_module.loads((Path(__file__).parents[1] / "data" / "restaurants.json").read_text(encoding="utf-8"))
+    source = next(row for row in restaurants if row["id"] == restaurant_id)
+    signed_in(client, city=source["city"])
+    response = client.get(f"/api/restaurants?city={source['city']}")
+    assert response.status_code == 200
+    row = next(item for item in response.json()["restaurants"] if item["id"] == restaurant_id)
+    assert "description" not in row
+    menu = client.get(f"/api/restaurants/{restaurant_id}/menu")
+    assert menu.status_code == 200
+    assert "description" not in menu.json()["restaurant"]
+    assert source["description"] not in json.dumps(response.json())
+    assert source["description"] not in json.dumps(menu.json())
+
+
+def test_allergen_and_diet_conflicts_are_blocked_at_add(client):
+    signed_in(client, city="Bengaluru", allergens=["nuts"])
+    refused = client.post("/api/cart/items", json={"dish_id": "D0003"})
+    assert refused.status_code == 400
+    assert "allergen" in refused.json()["detail"].lower()
+
+    signed_in(client, city="Bengaluru", diet="veg")
+    refused = client.post("/api/cart/items", json={"dish_id": "D0002"})
+    assert refused.status_code == 400
+    assert "diet" in refused.json()["detail"].lower()
+
+
+def test_closed_restaurant_is_blocked_at_add(client):
+    signed_in(client, city="Mumbai")
+    refused = client.post("/api/cart/items", json={"dish_id": "D0301"})
+    assert refused.status_code == 400
+    assert "closed" in refused.json()["detail"].lower()
+
+
+def test_confirmation_is_invalidated_by_cart_change_and_max_total_is_enforced(client):
+    signed_in(client)
+    client.post("/api/cart/items", json={"dish_id": "D0001"})
+    too_low = client.post("/api/orders/preview", json={"max_total": 1})
+    assert too_low.status_code == 400
+    preview = client.post("/api/orders/preview", json={}).json()
+    client.post("/api/cart/items", json={"dish_id": "D0004"})
+    stale = client.post("/api/orders", json={"confirmation_id": preview["confirmation_id"]})
+    assert stale.status_code == 400
+
+
+def test_expired_and_foreign_confirmation_ids_are_refused(client):
+    signed_in(client)
+    client.post("/api/cart/items", json={"dish_id": "D0001"})
+    expired_id = client.post("/api/orders/preview", json={}).json()["confirmation_id"]
+    with SessionLocal.begin() as db:
+        db.get(Confirmation, hash_token(expired_id)).expires_at = __import__("datetime").datetime.now(__import__("datetime").timezone.utc) - __import__("datetime").timedelta(seconds=1)
+    expired = client.post("/api/orders", json={"confirmation_id": expired_id})
+    assert expired.status_code == 400
+
+    signed_in(client)
+    client.post("/api/cart/items", json={"dish_id": "D0001"})
+    foreign_id = client.post("/api/orders/preview", json={}).json()["confirmation_id"]
+    signed_in(client)
+    foreign = client.post("/api/orders", json={"confirmation_id": foreign_id})
+    assert foreign.status_code == 400
+
+
+def test_high_value_order_requires_high_value_flag(client):
+    from pathlib import Path
+    import json as json_module
+
+    dishes = json_module.loads((Path(__file__).parents[1] / "data" / "dishes.json").read_text(encoding="utf-8"))
+    expensive = max(dishes, key=lambda row: row["price"])
+    from sqlalchemy import select
+    from models import Restaurant
+
+    with SessionLocal() as db:
+        restaurant = db.get(Restaurant, expensive["restaurant_id"])
+        city = restaurant.city
+    signed_in(client, city=city, diet="nonveg")
+    add = client.post("/api/cart/items", json={"dish_id": expensive["id"], "quantity": 3})
+    assert add.status_code == 200, add.text
+    preview = client.post("/api/orders/preview", json={}).json()
+    assert preview["total"] > 2000 and preview["high_value_confirmation_required"]
+    no_high_yes = client.post("/api/orders", json={"confirmation_id": preview["confirmation_id"]})
+    assert no_high_yes.status_code == 400
+    accepted = client.post("/api/orders", json={"confirmation_id": preview["confirmation_id"], "confirm_high_value": True})
+    assert accepted.status_code == 200, accepted.text
 
