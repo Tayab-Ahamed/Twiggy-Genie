@@ -138,7 +138,7 @@ def test_explicit_order_still_previews_after_model_turn_budget(client, monkeypat
     monkeypatch.setattr(genie, "_llm", model)
     monkeypatch.setattr(genie, "_mcp_request", fake_mcp)
     with SessionLocal() as db:
-        result = asyncio.run(genie.chat_turn(db, db.get(User, user_id), "Get me lunch under 300"))
+        result = asyncio.run(genie.chat_turn(db, db.get(User, user_id), "Dosa for lunch under 300"))
     assert used[-1] == ("preview_order", {"max_total": 300})
     assert "₹270" in result["reply"]
     assert "place_order" not in result["tool_trace"]

@@ -308,10 +308,10 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
             break
     else:
         reply = "I couldn't finish that request. Please try one step at a time."
-    wants_checkout = re.match(r"^\s*(?:please\s+)?(?:order\b|get me\b)", message, re.I)
-    options_only = re.search(r"\b(?:options only|don't order|do not order|no checkout)\b", message, re.I)
-    if cart_changed and "preview_order" not in trace and wants_checkout and not options_only:
-        # Finish checkout preparation if the model used its turn budget finding a dish.
+    no_preview = re.search(r"\b(?:options only|cart only|don't (?:order|preview)|do not (?:order|preview)|no checkout)\b",
+                           message, re.I)
+    if cart_changed and "preview_order" not in trace and not no_preview:
+        # A completed cart add can be reviewed even if the model stopped early.
         arguments = {"max_total": max_total} if max_total is not None else {}
         result = await _mcp_request(base_url, token, "tools/call", {"name": "preview_order", "arguments": arguments})
         trace.append("preview_order")
