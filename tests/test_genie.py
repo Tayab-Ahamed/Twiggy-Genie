@@ -24,13 +24,14 @@ def test_yes_parser_requires_a_clear_short_affirmative():
 
 def test_high_value_order_requires_second_explicit_yes(client, monkeypatch):
     user_id = create_user(client)
+    conversation_id = str(uuid.uuid4())
     with SessionLocal.begin() as db:
-        db.add(Conversation(id="high-test", user_id=user_id, pending_confirmation="opaque-preview-id",
+        db.add(Conversation(id=conversation_id, user_id=user_id, pending_confirmation="opaque-preview-id",
                             pending_total=2400, messages="[]"))
 
     with SessionLocal() as db:
         user = db.get(User, user_id)
-        first = asyncio.run(genie.chat_turn(db, user, "yes", "high-test"))
+        first = asyncio.run(genie.chat_turn(db, user, "yes", conversation_id))
         assert "₹2400" in first["reply"]
         assert "once more" in first["reply"]
 
@@ -43,7 +44,7 @@ def test_high_value_order_requires_second_explicit_yes(client, monkeypatch):
     monkeypatch.setattr(genie, "_mcp_request", fake_mcp)
     with SessionLocal() as db:
         user = db.get(User, user_id)
-        second = asyncio.run(genie.chat_turn(db, user, "yes", "high-test"))
+        second = asyncio.run(genie.chat_turn(db, user, "yes", conversation_id))
     assert second["tool_trace"] == ["place_order"]
     assert seen[0][1]["arguments"]["confirm_high_value"] is True
     assert seen[0][1]["arguments"]["confirmation_id"] == "opaque-preview-id"
@@ -51,13 +52,14 @@ def test_high_value_order_requires_second_explicit_yes(client, monkeypatch):
 
 def test_chat_allergens_are_added_to_session_constraints(client):
     user_id = create_user(client)
+    conversation_id = str(uuid.uuid4())
     with SessionLocal.begin() as db:
-        conversation = Conversation(id="allergy-test", user_id=user_id)
+        conversation = Conversation(id=conversation_id, user_id=user_id)
         db.add(conversation)
     with SessionLocal.begin() as db:
-        conversation = db.get(Conversation, "allergy-test")
+        conversation = db.get(Conversation, conversation_id)
         detected = genie._allergens_mentioned("I am allergic to peanuts", json.loads(conversation.session_allergens))
         conversation.session_allergens = json.dumps(detected)
     with SessionLocal() as db:
-        conversation = db.get(Conversation, "allergy-test")
+        conversation = db.get(Conversation, conversation_id)
         assert json.loads(conversation.session_allergens) == ["peanut"]
