@@ -46,7 +46,7 @@ function MessageText({ text }) {
 
 function App() {
   const [user, setUser] = useState(null);
-  const [mode, setMode] = useState("login");
+  const [mode, setMode] = useState("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [city, setCity] = useState("Bengaluru");
@@ -189,13 +189,33 @@ function App() {
     composer.current?.focus();
   }
 
+  function showAuth(nextMode) {
+    setMode(nextMode);
+    setError("");
+    requestAnimationFrame(() => document.getElementById("email")?.focus());
+  }
+
+  function chooseExample(message) {
+    setDraft(message);
+    showAuth("signup");
+  }
+
   if (!user) return <main className="auth-page">
+    <header className="landing-header">
+      <Brand />
+      <nav aria-label="Getting started">
+        <a href="#how-it-works">How it works</a>
+        <button type="button" onClick={() => showAuth(mode === "login" ? "signup" : "login")}>
+          {mode === "login" ? "Create account" : "Sign in"}<span aria-hidden="true"> →</span>
+        </button>
+      </nav>
+    </header>
     <div className="auth-layout">
       <section className="auth-story" aria-labelledby="auth-story-title">
-        <Brand />
         <div className="auth-story-copy">
-          <h1 id="auth-story-title">Lunch?<br />Let’s sort it.</h1>
-          <p>A dish you fancy. A budget that works.<br />Tell Twiggy, and we’ll find a place.</p>
+          <p className="landing-kicker">Food ordering, by conversation</p>
+          <h1 id="auth-story-title">Tell us what<br />you’re hungry for.</h1>
+          <p>Something spicy? Lunch under ₹300? Twiggy finds dishes for your city, diet and budget. You make the final call.</p>
         </div>
         <figure className="food-photo">
           <img
@@ -203,13 +223,24 @@ function App() {
             alt="South Indian dosa served with sambar and chutneys"
             fetchPriority="high"
           />
-          <figcaption>Dosa, sambar &amp; a little time to yourself.</figcaption>
+          <figcaption><span>Dosa, sambar &amp; chutney</span><span>A little lunch inspiration</span></figcaption>
         </figure>
+        <div className="landing-examples">
+          <p>Try starting with…</p>
+          <button type="button" onClick={() => chooseExample("Find a vegetarian lunch under ₹300. Show me options only.")}>
+            “A vegetarian lunch under ₹300”<span aria-hidden="true">↗</span>
+          </button>
+          <button type="button" onClick={() => chooseExample("Find a South Indian meal without dairy. Show me options only.")}>
+            “South Indian, without dairy”<span aria-hidden="true">↗</span>
+          </button>
+        </div>
       </section>
 
       <section className="auth-panel" aria-labelledby="auth-title">
+        <p className="form-kicker">{mode === "login" ? "YOUR TABLE IS READY" : "LET’S FIND YOU SOMETHING GOOD"}</p>
         <h2 id="auth-title">{mode === "login" ? "Welcome back." : "Create your account."}</h2>
         <p className="auth-intro">{mode === "login" ? "Sign in to find your next meal." : "Choose your city and dietary preferences to get started."}</p>
+        {draft && <p className="saved-request" role="status">Your request is ready. {mode === "login" ? "Sign in" : "Create an account"} to ask Twiggy.</p>}
         <form onSubmit={authenticate} className="auth-form">
           <label htmlFor="email">Email address</label>
           <input id="email" name="email" type="email" autoComplete="email" value={email}
@@ -239,6 +270,19 @@ function App() {
         <p className="auth-privacy">Twiggy is a demo. Orders placed here are simulated.</p>
       </section>
     </div>
+    <section className="landing-cities" aria-label="Supported cities">
+      <p>On the menu in</p>
+      <ul>{["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"].map((name) => <li key={name}>{name}</li>)}</ul>
+    </section>
+    <section id="how-it-works" className="landing-guide" aria-labelledby="guide-title">
+      <div className="guide-intro"><h2 id="guide-title">A craving.<br /> A conversation.<br /> Your next meal.</h2><p>Keep the details that matter. Skip the endless menu scrolling.</p></div>
+      <dl>
+        <div><dt>Tell Twiggy what you fancy</dt><dd>Name a dish, set a budget or ask for ideas. Add any allergies before choosing your food.</dd></div>
+        <div><dt>Find a dish that fits</dt><dd>Twiggy checks menus against your dietary preferences and shows you prices and estimated arrival times.</dd></div>
+        <div><dt>Review it. Then decide.</dt><dd>Check your cart, delivery address and total. An order is placed only after you confirm.</dd></div>
+      </dl>
+    </section>
+    <footer className="landing-footer"><Brand /><p>Demo kitchen · Simulated orders</p><a href="#email">{mode === "signup" ? "Get started" : "Sign in"} ↑</a></footer>
   </main>;
 
   return <div className="app-shell">
