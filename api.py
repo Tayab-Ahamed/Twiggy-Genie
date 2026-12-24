@@ -1,9 +1,11 @@
 import json
 import os
 import uuid
+import asyncio
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -130,6 +132,21 @@ async def chat(body: ChatRequest, db: Session = Depends(get_db), user: User = De
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
+@router.post("/chat/stream")
+async def chat_stream(body: ChatRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    async def events():
+        try:
+            result = await genie.chat_turn(db, user, body.message, body.conversation_id)
+            yield f"event: meta\ndata: {json.dumps({'conversation_id': result['conversation_id']})}\n\n"
+            for word in result["reply"].split(" "):
+                yield f"event: delta\ndata: {json.dumps({'text': word + ' '})}\n\n"
+                await asyncio.sleep(0.015)
+            yield f"event: done\ndata: {json.dumps({'tool_trace': result['tool_trace']})}\n\n"
+        except Exception as exc:
+            yield f"event: error\ndata: {json.dumps({'message': str(exc)})}\n\n"
+    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
 @router.get("/restaurants/{restaurant_id}/menu")
 def menu(restaurant_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
     return _commerce_call(commerce.get_menu, db, user, restaurant_id)
@@ -183,6 +200,27 @@ def cancel(order_id: str, db: Session = Depends(get_db), user: User = Depends(cu
     result = _commerce_call(commerce.cancel_order, db, user, order_id)
     db.commit()
     return result
+
+
+@router.get("/orders/{order_id}/events")
+async def order_events(order_id: str, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    _commerce_call(commerce.track_order, db, user, order_id)
+    async def events():
+        previous = None
+        for _ in range(15):
+            if await request.is_disconnected():
+                break
+            try:
+                state = commerce.track_order(db, user, order_id)
+            except commerce.CommerceError:
+                break
+            if state["status"] != previous:
+                previous = state["status"]
+                yield f"event: status\ndata: {json.dumps(state)}\n\n"
+            if previous in {"DELIVERED", "CANCELLED"}:
+                break
+            await asyncio.sleep(1)
+    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 @router.post("/auth/signup", status_code=201)
