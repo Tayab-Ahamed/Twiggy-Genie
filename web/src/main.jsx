@@ -208,7 +208,7 @@ function App() {
       </section>
 
       <section className="auth-panel" aria-labelledby="auth-title">
-        <h2 id="auth-title">{mode === "login" ? "Welcome back." : "Pull up a chair."}</h2>
+        <h2 id="auth-title">{mode === "login" ? "Welcome back." : "Create your account."}</h2>
         <p className="auth-intro">{mode === "login" ? "Sign in to find your next meal." : "Choose your city and dietary preferences to get started."}</p>
         <form onSubmit={authenticate} className="auth-form">
           <label htmlFor="email">Email address</label>
@@ -254,11 +254,18 @@ function App() {
     </header>
 
     <main className="workspace">
-      <section className="chat-column" id="conversation" aria-labelledby="conversation-title">
+      <section className={"chat-column" + (messages.length ? " has-conversation" : "")} id="conversation" aria-labelledby="conversation-title">
         <div className="welcome">
+          <div className="welcome-copy">
           <p className="eyebrow">Find your next meal</p>
-          <h1 id="conversation-title">What are you<br />in the mood for?</h1>
+          <h1 id="conversation-title">What are you<br /> in the mood for?</h1>
           <p className="subtle">A dish, a craving, a budget. Start anywhere.</p>
+          </div>
+          <figure className="welcome-food">
+            <img src="https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=700&q=85"
+              alt="Crisp dosa with chutneys and sambar" width="280" height="260" />
+            <figcaption>Dosa, chutney, sambar.<br />A good place to start.</figcaption>
+          </figure>
         </div>
 
         {messages.length === 0 && <section className="starter" aria-label="Suggested requests">
@@ -288,6 +295,7 @@ function App() {
 
         {streamState && <div className="thinking" role="status"><span className="pulse" aria-hidden="true" />{streamState}</div>}
         {error && <p className="error inline-error" role="alert">{error}</p>}
+        <div className="composer-area">
         <form className="composer" onSubmit={send}>
           <label className="sr-only" htmlFor="message-input">Message Twiggy</label>
           <textarea id="message-input" ref={composer} placeholder="Tell me what you’re craving…" rows="1" value={draft}
@@ -298,6 +306,7 @@ function App() {
           </button>
         </form>
         <p className="privacy-note">You’ll review the total before any order is placed.</p>
+        </div>
       </section>
 
       <aside className="side-column" aria-label="Your order and recent orders">
@@ -316,8 +325,9 @@ function App() {
             <button className="checkout-review" type="button" disabled={busy}
               onClick={(event) => send(event, "Preview my cart")}>Review order</button>
           </> : <div className="empty-cart">
-            <b>Nothing on the tab. Yet.</b>
-            <p>Pick a dish with Twiggy.<br />We’ll keep your order here.</p>
+            <div className="empty-order-mark" aria-hidden="true"><span /><span /><span /></div>
+            <b>Your next meal goes here</b>
+            <p>Tell Twiggy what sounds good.<br />Review your picks before ordering.</p>
           </div>}
         </section>
 
