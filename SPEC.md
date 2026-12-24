@@ -54,8 +54,9 @@ Final = 50% project + 50% AI walkthrough of the code. Mandatory items count only
 - OpenAI-compatible client, provider and model from env, with a fallback provider. Retry 429 with backoff.
 
 ## Hosting
-- Render web service (free sleeps after 15 min, about 1 min to wake): ping /health every 10 min.
-- Neon for Postgres. Do not use Render's free Postgres (expires after 30 days).
+- Vercel FastAPI deployment; keep carts, confirmations, conversations, and orders in Neon Postgres.
+- No background worker. Compute order status from elapsed time; expose live changes through finite SSE streams.
+- Genie issues a short-lived user MCP token server-side. Never add that bearer token to model context.
 
 ## Sample intents with traps
 - #3 prawn + shellfish, #12-type egg fried rice + egg: refuse, offer alternative.
