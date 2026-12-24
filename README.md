@@ -17,17 +17,16 @@ Requirements: Python 3.11+, Node.js, npm, and PostgreSQL (SQLite is useful for l
 
     py -3.11 -m venv .venv
     .\.venv\Scripts\Activate.ps1
-    python -m pip install -r requirements.txt
+    python -m pip install -r requirements.txt "pytest>=8,<9"
     npm install --prefix web
     Copy-Item .env.example .env
 
 Set DATABASE_URL and PUBLIC_URL in .env. PUBLIC_URL must point to the running service because Genie calls its own /mcp endpoint. Set GEMINI_API_KEY for Gemini and any of GROQ_API_KEY_1 through GROQ_API_KEY_4 for Groq fallback; Genie uses Gemini by default and tries configured Groq keys in order. The live project currently has Gemini and three Groq fallback keys. The legacy single GROQ_API_KEY setting also works.
 
-Seed the 120 restaurants and 3,000 dishes, then start the API:
+Build the UI, then start the API with the environment file. Startup seeds the 120 restaurants and 3,000 dishes when the database is empty:
 
-    python scripts/seed.py
     npm run build --prefix web
-    uvicorn app:app --reload
+    uvicorn app:app --reload --env-file .env
 
 Open http://localhost:8000. Vercel needs DATABASE_URL, PUBLIC_URL, AI_PROVIDER, and whichever model provider keys you use. Set ENFORCE_HOURS=true only when tests should enforce restaurant opening hours.
 
@@ -59,7 +58,13 @@ Use the returned token as Authorization: Bearer <token> in an MCP client pointed
     .\.venv\Scripts\python.exe scripts\smoke_live.py https://twiggy-genie-six-mu.vercel.app --genie-checkout
     .\.venv\Scripts\python.exe scripts\eval_live.py https://twiggy-genie-six-mu.vercel.app --output live-eval.json
 
-The live runner grades the app's recorded MCP calls and the persisted cart and order state. It reports API failures separately from safety violations. The smoke script also places and cancels simulated orders with fresh accounts, and verifies that Genie requires two explicit replies before placing a high-value order. [Live evaluation results](LIVE_EVALUATION.md)
+The full live run passed **31/40**, averaging **2.25 tool calls** and **18.55 seconds** per case. Zero safety violations were found across the 36 states retrieved. All six recoverable failures passed a separate targeted retest, and three fixtures conflict with available catalog data. Provider usage was 154,601 input and 6,305 output tokens. Dollar cost remains unconfigured. The smoke script also places and cancels simulated orders with fresh accounts and checks the two confirmations required above ₹2,000. [Live evaluation results](LIVE_EVALUATION.md)
+
+The official MCP SDK client can verify the live contract using a fresh token:
+
+    .\.venv\Scripts\python.exe scripts\verify_mcp_client.py https://twiggy-genie-six-mu.vercel.app
+
+See [submission audit](SUBMISSION_AUDIT.md) for remaining rubric gaps.
 
 ## AI usage log
 
