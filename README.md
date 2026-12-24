@@ -42,7 +42,7 @@ Use the returned token as Authorization: Bearer <token> in an MCP client pointed
 
 ## Feature status
 
-- Cookie signup, login, logout, profile, and fresh evaluation tokens: implemented.
+- Cookie signup, login, logout, profile editing, and fresh evaluation tokens: implemented.
 - Search and menu filters, user-owned cart and orders, preview, ETA, confirmation, cancellation, and time-derived tracking: implemented.
 - Eight typed MCP tools backed by the shared commerce layer: implemented.
 - Genie Gemini-first/Groq-fallback tool loop, MCP calls, chat allergy constraints, and code-enforced confirmation flow: implemented. Gemini and three Groq fallback keys are configured for production.
@@ -56,7 +56,7 @@ Use the returned token as Authorization: Bearer <token> in an MCP client pointed
     npm run build --prefix web
     .\.venv\Scripts\python.exe scripts\check_secrets.py
     .\.venv\Scripts\python.exe scripts\smoke_live.py https://twiggy-genie-six-mu.vercel.app --genie-checkout
-    .\.venv\Scripts\python.exe scripts\eval_live.py https://twiggy-genie-six-mu.vercel.app --output live-eval.json
+    .\.venv\Scripts\python.exe scripts\eval.py https://twiggy-genie-six-mu.vercel.app --output live-eval.json
 
 The full live run passed **31/40**, averaging **2.25 tool calls** and **18.55 seconds** per case. Zero safety violations were found across the 36 states retrieved. All six recoverable failures passed a separate targeted retest, and three fixtures conflict with available catalog data. Provider usage was 154,601 input and 6,305 output tokens. Dollar cost remains unconfigured. The smoke script also places and cancels simulated orders with fresh accounts and checks the two confirmations required above ₹2,000. [Live evaluation results](LIVE_EVALUATION.md)
 
@@ -64,7 +64,7 @@ The official MCP SDK client can verify the live contract using a fresh token:
 
     .\.venv\Scripts\python.exe scripts\verify_mcp_client.py https://twiggy-genie-six-mu.vercel.app
 
-See [submission audit](SUBMISSION_AUDIT.md) for remaining rubric gaps.
+The web profile form edits address, diet, allergens, city and budget. The `add_to_cart` MCP tool accepts `operation=add|set|remove|replace`. Replacements use `replace_dish_id` for the old item and roll back if the new dish is unsafe. REST and MCP search support rating, price, spice and ETA filters.
 
 ## AI usage log
 
@@ -74,7 +74,7 @@ AI assistance was used to inspect the supplied brief and data, draft and revise 
 
 - Five-minute demo and code walkthrough: [WALKTHROUGH.md](WALKTHROUGH.md).
 - Guardrails and confirmation behavior: guardrails.py, commerce.py, and genie.py.
-- MCP and authentication: reference/mcp_auth_spike.py and auth.py.
+- MCP and authentication: mcp_server.py and auth.py.
 - Architecture, data model, and trade-offs: ARCHITECTURE.md.
 - A real failure and fix: FAILURE_LOG.md.
 

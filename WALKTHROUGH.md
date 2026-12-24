@@ -29,16 +29,16 @@ In a fresh demo session, ask: “Find paneer biryani in Pune. Do not add anythin
 ### 4. Map the code
 
 - `api.py`: cookie-authenticated REST routes and streamed chat endpoint.
-- `reference/mcp_auth_spike.py`: official MCP 2.4.1 Streamable HTTP server and typed tools.
+- `mcp_server.py`: official MCP 2.4.1 Streamable HTTP server and typed tools.
 - `commerce.py` + `guardrails.py`: shared order operations and policy checks.
 - `auth.py` + `models.py`: Argon2 passwords, hashed opaque tokens, sessions, and persisted state.
-- `scripts/eval_live.py`: runs the supplied 40 intents against the deployed app and scores authenticated cart/order state and tool traces.
+- `scripts/eval.py`: runs the supplied 40 intents against the deployed app and scores authenticated cart/order state and tool traces.
 - `scripts/verify_mcp_client.py`: initializes the official SDK client, validates tool schemas, and checks the required R001/D0001 behavior live.
 - `.github/workflows/ci.yml`: runs deterministic tests, frontend build, and a full-history secret scan on pushes and pull requests.
 
 ### 5. Be precise about evidence and limits
 
-The deterministic suite has 58 passing Python tests and 4 passing frontend formatting tests. Production login, streamed chat, tool trace, user isolation, confirmation replay, high-value checkout, cancellation and live status have been checked. CI repeats both test suites, the Vite build, and the secret scan.
+The deterministic suite has 62 passing Python tests and 4 passing frontend formatting tests. Production login, streamed chat, tool trace, user isolation, confirmation replay, high-value checkout, cancellation and live status have been checked. CI repeats both test suites, the Vite build, and the secret scan.
 
 The complete live run passed 31/40. Six recoverable cases then passed a targeted retest. Three fixtures expect biryani orders in cities with no biryani listings, so those expectations remain recorded as failures. This is a full-run score and a separate retest, with the details in LIVE_EVALUATION.md. Cost rates are unconfigured. Multi-turn cart replacement is incomplete. Signup does not send email or verify addresses, and there is no password reset flow.
 

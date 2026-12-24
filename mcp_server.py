@@ -1,3 +1,5 @@
+"""Authenticated MCP tools and the shared FastAPI application."""
+
 import contextlib
 import os
 from pathlib import Path
@@ -136,7 +138,7 @@ def cancel_order(order_id: str) -> dict[str, Any]:
 
 
 mcp_app = mcp.streamable_http_app(stateless_http=True, json_response=True, host="0.0.0.0")
-web_dist = Path(__file__).resolve().parents[1] / "web" / "dist"
+web_dist = Path(__file__).resolve().parent / "web" / "dist"
 
 
 @contextlib.asynccontextmanager

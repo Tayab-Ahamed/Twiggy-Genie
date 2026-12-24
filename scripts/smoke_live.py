@@ -92,6 +92,21 @@ def main(origin, genie_checkout=False):
             client.post(f"/api/orders/{orders[0]['id']}/cancel").raise_for_status()
             print("PASS Genie two-step confirmation, simulated high-value order and live status stream", flush=True)
 
+            client.post("/api/cart/items", json={"dish_id": "D0001"}).raise_for_status()
+            preview = client.post("/api/chat", json={"message": "Preview my cart"}).raise_for_status().json()
+            conversation = preview["conversation_id"]
+            changed = client.post("/api/chat", json={"message": "make it two", "conversation_id": conversation}).raise_for_status().json()
+            cart = client.get("/api/cart").raise_for_status().json()
+            assert cart["items"][0]["quantity"] == 2 and "preview_order" in changed["tool_trace"]
+            client.post("/api/chat", json={"message": "Replace D0001 with one Idli Sambar D0005 from the same restaurant. Do not place the order.",
+                                           "conversation_id": conversation}).raise_for_status()
+            cart = client.get("/api/cart").raise_for_status().json()
+            assert len(cart["items"]) == 1 and cart["items"][0]["dish_id"] == "D0005", "Replacement did not change the cart"
+            client.post("/api/chat", json={"message": "remove that dish from the cart", "conversation_id": conversation}).raise_for_status()
+            assert not client.get("/api/cart").raise_for_status().json()["items"]
+            assert len(client.get("/api/orders").raise_for_status().json()["orders"]) == 1
+            print("PASS multi-turn quantity, atomic replacement and removal without new orders", flush=True)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
