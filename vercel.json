@@ -1,4 +1,4 @@
 {
-  "buildCommand": "npm install --prefix web && npm run build --prefix web",
-  "framework": null
+  "framework": "fastapi",
+  "buildCommand": "npm install --prefix web && npm run build --prefix web"
 }
