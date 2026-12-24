@@ -18,6 +18,60 @@ async function api(path, options) {
   return data;
 }
 
+function renderInline(text, keyPrefix) {
+  const tokenPattern = /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*]+\*|_[^_]+_)/g;
+  return text.split(tokenPattern).map((part, index) => {
+    const key = keyPrefix + "-" + index;
+    if ((part.startsWith("**") && part.endsWith("**")) || (part.startsWith("__") && part.endsWith("__"))) {
+      return <strong key={key}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith("`") && part.endsWith("`")) return <code key={key}>{part.slice(1, -1)}</code>;
+    if ((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_"))) {
+      return <em key={key}>{part.slice(1, -1)}</em>;
+    }
+    return part;
+  });
+}
+
+function MessageText({ text }) {
+  const blocks = [];
+  let paragraph = [];
+  let list = null;
+  const flushParagraph = () => {
+    if (paragraph.length) {
+      const key = "p-" + blocks.length;
+      blocks.push(<p key={key}>{renderInline(paragraph.join(" "), key)}</p>);
+      paragraph = [];
+    }
+  };
+  const flushList = () => {
+    if (list) {
+      const List = list.ordered ? "ol" : "ul";
+      const key = "list-" + blocks.length;
+      blocks.push(<List key={key}>{list.items.map((item, index) => <li key={key + "-" + index}>{renderInline(item, key + "-" + index)}</li>)}</List>);
+      list = null;
+    }
+  };
+
+  text.split("\n").forEach((line) => {
+    const match = line.match(/^\s*(?:(- |\* |\+ )|(\d+[.)]\s+))(.+)$/);
+    if (match) {
+      flushParagraph();
+      const ordered = Boolean(match[2]);
+      if (list && list.ordered !== ordered) flushList();
+      if (!list) list = { ordered, items: [] };
+      list.items.push(match[3]);
+      return;
+    }
+    flushList();
+    if (!line.trim()) flushParagraph();
+    else paragraph.push(line.trim());
+  });
+  flushList();
+  flushParagraph();
+  return <div className="formatted-message">{blocks}</div>;
+}
+
 function App() {
   const [user, setUser] = useState(null);
   const [mode, setMode] = useState("login");
@@ -251,7 +305,9 @@ function App() {
             <div className="message-avatar" aria-hidden="true">{message.role === "user" ? user.email.charAt(0).toUpperCase() : <span className="genie-mark">t</span>}</div>
             <div className="message-content">
               <div className="message-label">{message.role === "user" ? "You" : "Twiggy"}</div>
-              <div className="message-body">{message.text || (busy ? "Putting together a few options…" : "")}</div>
+              <div className="message-body">{message.text
+                ? message.role === "assistant" ? <MessageText text={message.text} /> : message.text
+                : (busy ? "Putting together a few options…" : "")}</div>
               {message.trace?.length > 0 && <details className="trace">
                 <summary>What I checked <span>{message.trace.length} steps</span></summary>
                 <div className="trace-items">{message.trace.map((tool, toolIndex) => <code key={tool + toolIndex}>{tool.replaceAll("_", " ")}</code>)}</div>
