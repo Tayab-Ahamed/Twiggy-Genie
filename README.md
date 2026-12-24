@@ -57,7 +57,7 @@ Use the returned token as Authorization: Bearer <token> in an MCP client pointed
     .\.venv\Scripts\python.exe scripts\check_secrets.py
     .\.venv\Scripts\python.exe scripts\eval.py
 
-Latest local checks: 55 tests passed; the Vite production build succeeded; the secret scan passed against tracked and untracked project files and Git history. The 40-intent evaluation has not run from this checkout because `scripts/eval.py` needs provider keys and a database URL in its local environment; production secrets stay in Vercel. On a full run, `eval-results.json` reports pass rate, constraint violations, average MCP tool calls, latency, token counts, configured cost estimate, and per-intent database state. Set `AI_INPUT_USD_PER_MILLION` and `AI_OUTPUT_USD_PER_MILLION` to the selected model's current rates to estimate cost.
+Latest local checks: 55 Python tests and 3 frontend formatting tests passed; the Vite production build succeeded; the secret scan passed against tracked and untracked project files and Git history. The 40-intent evaluation has not run from this checkout because `scripts/eval.py` needs provider keys and a database URL in its local environment; production secrets stay in Vercel. On a full run, `eval-results.json` reports pass rate, constraint violations, average MCP tool calls, latency, token counts, configured cost estimate, and per-intent database state. Set `AI_INPUT_USD_PER_MILLION` and `AI_OUTPUT_USD_PER_MILLION` to the selected model's current rates to estimate cost.
 
 ## AI usage log
 
@@ -73,4 +73,4 @@ AI assistance was used to inspect the supplied brief and data, draft and revise 
 
 ## Continuous integration
 
-Every push and pull request runs the 55-test suite, builds the Vite frontend from the committed lockfile, and scans the full Git history for secrets. The 40-intent live model evaluation stays manual because it requires a provider key and a database URL shared with the deployed MCP endpoint.
+Every push and pull request runs the Python test suite, the frontend formatting tests, builds Vite from the committed lockfile, and scans the full Git history for secrets. The 40-intent live model evaluation stays manual because it requires a provider key and a database URL shared with the deployed MCP endpoint.

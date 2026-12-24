@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { parseMessage } from "./message-format.js";
 import "./style.css";
 
 const starterPrompts = [
@@ -18,58 +19,20 @@ async function api(path, options) {
   return data;
 }
 
-function renderInline(text, keyPrefix) {
-  const tokenPattern = /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*]+\*|_[^_]+_)/g;
-  return text.split(tokenPattern).map((part, index) => {
-    const key = keyPrefix + "-" + index;
-    if ((part.startsWith("**") && part.endsWith("**")) || (part.startsWith("__") && part.endsWith("__"))) {
-      return <strong key={key}>{part.slice(2, -2)}</strong>;
-    }
-    if (part.startsWith("`") && part.endsWith("`")) return <code key={key}>{part.slice(1, -1)}</code>;
-    if ((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_"))) {
-      return <em key={key}>{part.slice(1, -1)}</em>;
-    }
-    return part;
-  });
-}
-
 function MessageText({ text }) {
-  const blocks = [];
-  let paragraph = [];
-  let list = null;
-  const flushParagraph = () => {
-    if (paragraph.length) {
-      const key = "p-" + blocks.length;
-      blocks.push(<p key={key}>{renderInline(paragraph.join(" "), key)}</p>);
-      paragraph = [];
-    }
-  };
-  const flushList = () => {
-    if (list) {
-      const List = list.ordered ? "ol" : "ul";
-      const key = "list-" + blocks.length;
-      blocks.push(<List key={key}>{list.items.map((item, index) => <li key={key + "-" + index}>{renderInline(item, key + "-" + index)}</li>)}</List>);
-      list = null;
-    }
-  };
-
-  text.split("\n").forEach((line) => {
-    const match = line.match(/^\s*(?:(- |\* |\+ )|(\d+[.)]\s+))(.+)$/);
-    if (match) {
-      flushParagraph();
-      const ordered = Boolean(match[2]);
-      if (list && list.ordered !== ordered) flushList();
-      if (!list) list = { ordered, items: [] };
-      list.items.push(match[3]);
-      return;
-    }
-    flushList();
-    if (!line.trim()) flushParagraph();
-    else paragraph.push(line.trim());
+  const renderTokens = (tokens, keyPrefix) => tokens.map((token, index) => {
+    const key = keyPrefix + "-" + index;
+    if (token.type === "strong") return <strong key={key}>{token.text}</strong>;
+    if (token.type === "em") return <em key={key}>{token.text}</em>;
+    if (token.type === "code") return <code key={key}>{token.text}</code>;
+    return token.text;
   });
-  flushList();
-  flushParagraph();
-  return <div className="formatted-message">{blocks}</div>;
+  return <div className="formatted-message">{parseMessage(text).map((block, index) => {
+    const key = "block-" + index;
+    if (block.type === "paragraph") return <p key={key}>{renderTokens(block.children, key)}</p>;
+    const List = block.type === "ordered-list" ? "ol" : "ul";
+    return <List key={key}>{block.items.map((item, itemIndex) => <li key={key + "-" + itemIndex}>{renderTokens(item, key + "-" + itemIndex)}</li>)}</List>;
+  })}</div>;
 }
 
 function App() {

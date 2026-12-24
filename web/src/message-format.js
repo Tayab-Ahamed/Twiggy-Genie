@@ -1,0 +1,50 @@
+const TOKEN_PATTERN = /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*]+\*|_[^_]+_)/g;
+
+function parseInline(text) {
+  return text.split(TOKEN_PATTERN).filter(Boolean).map((part) => {
+    if ((part.startsWith("**") && part.endsWith("**")) || (part.startsWith("__") && part.endsWith("__"))) {
+      return { type: "strong", text: part.slice(2, -2) };
+    }
+    if (part.startsWith("`") && part.endsWith("`")) return { type: "code", text: part.slice(1, -1) };
+    if ((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_"))) {
+      return { type: "em", text: part.slice(1, -1) };
+    }
+    return { type: "text", text: part };
+  });
+}
+
+export function parseMessage(text) {
+  const blocks = [];
+  let paragraph = [];
+  let list = null;
+  const flushParagraph = () => {
+    if (paragraph.length) {
+      blocks.push({ type: "paragraph", children: parseInline(paragraph.join(" ")) });
+      paragraph = [];
+    }
+  };
+  const flushList = () => {
+    if (list) {
+      blocks.push({ type: list.ordered ? "ordered-list" : "unordered-list", items: list.items.map(parseInline) });
+      list = null;
+    }
+  };
+
+  text.split("\n").forEach((line) => {
+    const match = line.match(/^\s*(?:(- |\* |\+ )|(\d+[.)]\s+))(.+)$/);
+    if (match) {
+      flushParagraph();
+      const ordered = Boolean(match[2]);
+      if (list && list.ordered !== ordered) flushList();
+      if (!list) list = { ordered, items: [] };
+      list.items.push(match[3]);
+      return;
+    }
+    flushList();
+    if (!line.trim()) flushParagraph();
+    else paragraph.push(line.trim());
+  });
+  flushList();
+  flushParagraph();
+  return blocks;
+}

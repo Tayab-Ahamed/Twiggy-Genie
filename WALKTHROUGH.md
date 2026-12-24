@@ -37,7 +37,7 @@ In a fresh demo session, ask: “Find paneer biryani in Pune. Do not add anythin
 
 ### 5. Be precise about evidence and limits
 
-The deterministic suite has 55 passing tests. The production UI, login, one live tool-backed search, and trace display have been manually checked. CI repeats the Python tests, Vite build, and secret scan.
+The deterministic suite has 55 passing Python tests and 3 passing frontend formatting tests. The production UI, login, one live tool-backed search, and trace display have been manually checked. CI repeats both test suites, the Vite build, and the secret scan.
 
 The 40-intent model evaluation is implemented but has not been run from this checkout: it needs a provider key and a database URL shared with the deployed MCP server. Do not claim a pass rate until `scripts/eval.py` writes `eval-results.json`. Signup does not send email or verify addresses, and there is no password reset flow.
 
