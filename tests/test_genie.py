@@ -76,6 +76,24 @@ def test_chat_allergens_are_added_to_session_constraints(client):
         assert json.loads(conversation.session_allergens) == ["peanut"]
 
 
+def test_checkout_rejection_does_not_claim_an_order(client, monkeypatch):
+    user_id = create_user(client)
+    conversation_id = str(uuid.uuid4())
+    with SessionLocal.begin() as db:
+        db.add(Conversation(id=conversation_id, user_id=user_id,
+                            pending_confirmation="stale-preview", pending_total=300))
+
+    async def fake_mcp(*args, **kwargs):
+        return {"isError": True, "content": [{"text": "Cart changed."}]}
+
+    monkeypatch.setattr(genie, "_mcp_request", fake_mcp)
+    with SessionLocal() as db:
+        result = asyncio.run(genie.chat_turn(db, db.get(User, user_id), "yes", conversation_id))
+        assert "fresh preview" in result["reply"]
+        assert "Order placed" not in result["reply"]
+        assert db.get(Conversation, conversation_id).pending_confirmation is None
+
+
 def test_vague_chat_asks_one_question_without_provider_or_tool_call(client):
     user_id = create_user(client)
     with SessionLocal() as db:

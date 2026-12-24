@@ -10,6 +10,7 @@ from mcp.server import MCPServer
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.provider import AccessToken, TokenVerifier
 from mcp.server.auth.settings import AuthSettings
+from sqlalchemy.orm.attributes import set_committed_value
 
 from api import router as api_router
 from auth import as_utc, hash_token, user_for_api_token
@@ -57,7 +58,9 @@ def _call_as_user(operation, *args, write: bool = False, **kwargs):
         if constraints is not None:
             import json
 
-            user.allergens = json.dumps(sorted(set(json.loads(user.allergens) + json.loads(constraints.allergens))))
+            combined = sorted(set(json.loads(user.allergens) + json.loads(constraints.allergens)))
+            # Session restrictions affect this request without changing the saved profile.
+            set_committed_value(user, "allergens", json.dumps(combined))
         try:
             result = operation(db, user, *args, **kwargs)
             if write:
@@ -70,9 +73,16 @@ def _call_as_user(operation, *args, write: bool = False, **kwargs):
 
 @mcp.tool()
 def search_restaurants(query: str | None = None, cuisine: str | None = None,
-                       city: str | None = None, limit: int = 20) -> list[dict[str, Any]]:
-    """Search open restaurants matching the user's city and dietary profile."""
-    return _call_as_user(commerce.search_restaurants, query=query, cuisine=cuisine, city=city, limit=limit)
+                       city: str | None = None, limit: int = 20, dish_query: str | None = None,
+                       max_price: int | None = None, min_spice: int | None = None,
+                       max_eta: int | None = None) -> list[dict[str, Any]]:
+    """Search open restaurants. Dish filters return matching dish IDs, prices and ETAs.
+
+    Use dish_query for a dish name or an empty string for any matching dish.
+    max_price is per dish in rupees, min_spice is 0–5, and max_eta is in minutes.
+    """
+    return _call_as_user(commerce.search_restaurants, query=query, cuisine=cuisine, city=city, limit=limit,
+                         dish_query=dish_query, max_price=max_price, min_spice=min_spice, max_eta=max_eta)
 
 
 @mcp.tool()

@@ -8,7 +8,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from auth import as_utc, hash_token
 from guardrails import (
@@ -57,21 +57,45 @@ def search_restaurants(
     cuisine: str | None = None,
     city: str | None = None,
     limit: int = 20,
+    dish_query: str | None = None,
+    max_price: int | None = None,
+    min_spice: int | None = None,
+    max_eta: int | None = None,
 ) -> list[dict]:
-    stmt = select(Restaurant).where(Restaurant.city == (city or user.city), Restaurant.is_open.is_(True))
+    stmt = select(Restaurant).options(selectinload(Restaurant.dishes)).where(
+        Restaurant.city == (city or user.city), Restaurant.is_open.is_(True))
     if cuisine:
         stmt = stmt.where(Restaurant.cuisine.ilike(f"%{cuisine.strip()}%"))
     if query:
         term = f"%{query.strip()}%"
         stmt = stmt.where((Restaurant.name.ilike(term)) | (Restaurant.cuisine.ilike(term)))
-    restaurants = db.scalars(stmt.order_by(Restaurant.rating.desc()).limit(max(1, min(limit, 50)))).all()
+    restaurants = db.scalars(stmt.order_by(Restaurant.rating.desc(), Restaurant.id)).all()
+    dish_filters = any(value is not None for value in (dish_query, max_price, min_spice, max_eta))
+    centre = _city_centre(db, user.city) if dish_filters else None
+    dish_name = (dish_query or "").strip().casefold()
     result = []
     for restaurant in restaurants:
-        menu = db.scalars(select(Dish).where(Dish.restaurant_id == restaurant.id)).all()
-        if any(_dish_allowed(user, dish)[0] for dish in menu):
-            result.append({"id": restaurant.id, "name": restaurant.name, "city": restaurant.city,
-                           "cuisine": restaurant.cuisine, "rating": restaurant.rating,
-                           "is_open": restaurant.is_open, "open_hours": restaurant.open_hours})
+        if not hours_allow(restaurant.open_hours, now_utc()):
+            continue
+        travel = _haversine_km(*centre, restaurant.lat, restaurant.lng) * 3 if centre else 0
+        matches = [dish for dish in restaurant.dishes if dish_name in dish.name.casefold()
+                   and (max_price is None or dish.price <= max_price)
+                   and (min_spice is None or dish.spice_level >= min_spice)
+                   and (max_eta is None or round(dish.prep_minutes + travel) <= max_eta)
+                   and _dish_allowed(user, dish)[0]]
+        if not matches:
+            continue
+        entry = {"id": restaurant.id, "name": restaurant.name, "city": restaurant.city,
+                 "cuisine": restaurant.cuisine, "rating": restaurant.rating,
+                 "is_open": restaurant.is_open, "open_hours": restaurant.open_hours}
+        if dish_filters:
+            matches.sort(key=lambda dish: (dish.price, -dish.rating, dish.id))
+            entry["matching_dishes"] = [{"id": dish.id, "name": dish.name, "price": dish.price,
+                                         "eta_minutes": round(dish.prep_minutes + travel),
+                                         "spice_level": dish.spice_level} for dish in matches[:3]]
+        result.append(entry)
+        if len(result) >= max(1, min(limit, 50)):
+            break
     return result
 
 
@@ -194,7 +218,7 @@ def preview_order(db: Session, user: User, max_total: int | None = None) -> dict
                         total=total, address=user.address, expires_at=now_utc() + timedelta(minutes=10)))
     db.flush()
     distance = _haversine_km(restaurant.lat, restaurant.lng, *_city_centre(db, user.city))
-    eta = round(max_prep + distance / 20)
+    eta = round(max_prep + distance / 20 * 60)
     return {"restaurant": restaurant.name, "items": _cart_details(db, user)["items"],
             "total": total, "address": user.address, "eta_minutes": eta,
             "high_value_confirmation_required": high_value_confirmation_required(total),
