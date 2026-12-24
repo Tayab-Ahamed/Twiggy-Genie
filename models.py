@@ -134,3 +134,23 @@ class OrderItem(Base):
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
     unit_price: Mapped[int] = mapped_column(Integer, nullable=False)
 
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    messages: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    session_allergens: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    pending_confirmation: Mapped[str | None] = mapped_column(Text, nullable=True)
+    pending_total: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    high_value_stage: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc)
+    )
+
+
+class McpTokenConstraints(Base):
+    __tablename__ = "mcp_token_constraints"
+    token_hash: Mapped[str] = mapped_column(ForeignKey("api_tokens.token_hash", ondelete="CASCADE"), primary_key=True)
+    allergens: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+

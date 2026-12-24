@@ -24,6 +24,7 @@ from auth import (
 from db import SessionLocal
 from models import AuthSession, User
 import commerce
+import genie
 
 
 router = APIRouter(prefix="/api")
@@ -108,10 +109,25 @@ class PlaceOrderRequest(BaseModel):
     confirm_high_value: bool = False
 
 
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    conversation_id: str | None = Field(default=None, max_length=36)
+
+
 @router.get("/restaurants")
 def restaurants(query: str | None = None, cuisine: str | None = None, city: str | None = None,
                 limit: int = 20, db: Session = Depends(get_db), user: User = Depends(current_user)):
     return {"restaurants": commerce.search_restaurants(db, user, query=query, cuisine=cuisine, city=city, limit=limit)}
+
+
+@router.post("/chat")
+async def chat(body: ChatRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    try:
+        return await genie.chat_turn(db, user, body.message, body.conversation_id)
+    except commerce.CommerceError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @router.get("/restaurants/{restaurant_id}/menu")

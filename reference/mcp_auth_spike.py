@@ -12,10 +12,10 @@ from mcp.server.auth.provider import AccessToken, TokenVerifier
 from mcp.server.auth.settings import AuthSettings
 
 from api import router as api_router
-from auth import as_utc, user_for_api_token
+from auth import as_utc, hash_token, user_for_api_token
 import commerce
 from db import Base, SessionLocal, engine
-from models import User
+from models import McpTokenConstraints, User
 
 import models  # Register all tables before create_all.
 
@@ -53,6 +53,11 @@ def _call_as_user(operation, *args, write: bool = False, **kwargs):
         user = db.get(User, token.subject or "")
         if user is None:
             raise ValueError("Authenticated user no longer exists")
+        constraints = db.get(McpTokenConstraints, hash_token(token.token))
+        if constraints is not None:
+            import json
+
+            user.allergens = json.dumps(sorted(set(json.loads(user.allergens) + json.loads(constraints.allergens))))
         try:
             result = operation(db, user, *args, **kwargs)
             if write:
