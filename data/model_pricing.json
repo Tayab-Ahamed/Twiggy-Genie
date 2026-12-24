@@ -1,0 +1,11 @@
+{
+  "checked_on": "2026-12-24",
+  "units": "USD per million tokens, standard paid-tier equivalent; actual free-tier charges may be zero",
+  "sources": ["https://ai.google.dev/gemini-api/docs/pricing", "https://console.groq.com/docs/models"],
+  "models": {
+    "gemini-2.5-flash": {"input": 0.3, "output": 2.5},
+    "gemini-3.5-flash-lite": {"input": 0.3, "output": 2.5},
+    "gemini-2.5-flash-lite": {"input": 0.1, "output": 0.4},
+    "openai/gpt-oss-20b": {"input": 0.17, "output": 0.36}
+  }
+}

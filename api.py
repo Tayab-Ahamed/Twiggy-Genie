@@ -4,7 +4,7 @@ import uuid
 import asyncio
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError
@@ -118,8 +118,14 @@ class ChatRequest(BaseModel):
 
 @router.get("/restaurants")
 def restaurants(query: str | None = None, cuisine: str | None = None, city: str | None = None,
-                limit: int = 20, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    return {"restaurants": commerce.search_restaurants(db, user, query=query, cuisine=cuisine, city=city, limit=limit)}
+                limit: int = Query(20, ge=1, le=50), dish_query: str | None = None,
+                max_price: int | None = Query(None, ge=0), min_rating: float | None = Query(None, ge=0, le=5),
+                min_spice: int | None = Query(None, ge=0, le=5), max_spice: int | None = Query(None, ge=0, le=5),
+                max_eta: int | None = Query(None, ge=0),
+                db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return {"restaurants": commerce.search_restaurants(db, user, query=query, cuisine=cuisine, city=city,
+            limit=limit, dish_query=dish_query, max_price=max_price, min_rating=min_rating,
+            min_spice=min_spice, max_spice=max_spice, max_eta=max_eta)}
 
 
 @router.post("/chat")

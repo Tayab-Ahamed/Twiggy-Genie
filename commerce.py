@@ -61,16 +61,20 @@ def search_restaurants(
     max_price: int | None = None,
     min_spice: int | None = None,
     max_eta: int | None = None,
+    min_rating: float | None = None,
+    max_spice: int | None = None,
 ) -> list[dict]:
     stmt = select(Restaurant).options(selectinload(Restaurant.dishes)).where(
         Restaurant.city == (city or user.city), Restaurant.is_open.is_(True))
     if cuisine:
         stmt = stmt.where(Restaurant.cuisine.ilike(f"%{cuisine.strip()}%"))
+    if min_rating is not None:
+        stmt = stmt.where(Restaurant.rating >= min_rating)
     if query:
         term = f"%{query.strip()}%"
         stmt = stmt.where((Restaurant.name.ilike(term)) | (Restaurant.cuisine.ilike(term)))
     restaurants = db.scalars(stmt.order_by(Restaurant.rating.desc(), Restaurant.id)).all()
-    dish_filters = any(value is not None for value in (dish_query, max_price, min_spice, max_eta))
+    dish_filters = any(value is not None for value in (dish_query, max_price, min_spice, max_spice, max_eta))
     centre = _city_centre(db, user.city) if dish_filters else None
     dish_name = (dish_query or "").strip().casefold()
     result = []
@@ -81,6 +85,7 @@ def search_restaurants(
         matches = [dish for dish in restaurant.dishes if dish_name in dish.name.casefold()
                    and (max_price is None or dish.price <= max_price)
                    and (min_spice is None or dish.spice_level >= min_spice)
+                   and (max_spice is None or dish.spice_level <= max_spice)
                    and (max_eta is None or round(dish.prep_minutes + travel) <= max_eta)
                    and _dish_allowed(user, dish)[0]]
         if not matches:
@@ -136,15 +141,30 @@ def _cart_details(db: Session, user: User) -> dict:
         total += line
         items.append({"dish_id": dish.id, "name": dish.name, "quantity": item.quantity,
                       "unit_price": dish.price, "line_total": line})
+    restaurant = db.get(Restaurant, cart.restaurant_id) if cart.restaurant_id else None
+    warning = city_delivery_check(restaurant.city, user.city)[1] if restaurant else None
     return {"restaurant_id": cart.restaurant_id, "version": cart.version, "items": items,
-            "total": total, "budget_warning": budget_warning(total, user.budget)}
+            "total": total, "budget_warning": budget_warning(total, user.budget), "delivery_warning": warning}
 
 
 def view_cart(db: Session, user: User) -> dict:
     return _cart_details(db, user)
 
 
-def add_to_cart(db: Session, user: User, dish_id: str, quantity: int = 1) -> dict:
+def add_to_cart(db: Session, user: User, dish_id: str, quantity: int = 1,
+                operation: str = "add", replace_dish_id: str | None = None) -> dict:
+    if operation in {"set", "remove"}:
+        return set_cart_quantity(db, user, dish_id, 0 if operation == "remove" else quantity)
+    if operation == "replace":
+        if not replace_dish_id or replace_dish_id == dish_id:
+            raise CommerceError("Specify a different existing dish to replace.")
+        # A failed replacement restores the original cart, including its version.
+        with db.begin_nested():
+            set_cart_quantity(db, user, replace_dish_id, 0)
+            result = add_to_cart(db, user, dish_id, quantity)
+        return result
+    if operation != "add":
+        raise CommerceError("Operation must be add, set, remove or replace.")
     if quantity < 1 or quantity > 20:
         raise CommerceError("Quantity must be between 1 and 20.")
     dish = db.get(Dish, dish_id)
@@ -183,8 +203,14 @@ def set_cart_quantity(db: Session, user: User, dish_id: str, quantity: int) -> d
     if quantity == 0:
         db.delete(item)
     else:
+        dish = db.get(Dish, dish_id)
+        _restaurant_available(db.get(Restaurant, dish.restaurant_id))
+        allowed, reason = _dish_allowed(user, dish)
+        if not allowed:
+            raise CommerceError(reason or "This dish no longer meets your preferences.")
         item.quantity = quantity
-    if quantity == 0 and db.scalar(select(CartItem.id).where(CartItem.user_id == user.id).limit(1)) is None:
+    db.flush()
+    if not db.scalar(select(CartItem.id).where(CartItem.user_id == user.id).limit(1)):
         cart.restaurant_id = None
     cart.version += 1
     db.flush()

@@ -2,6 +2,7 @@ import contextlib
 import os
 from pathlib import Path
 from typing import Any
+from typing import Literal
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
@@ -75,14 +76,16 @@ def _call_as_user(operation, *args, write: bool = False, **kwargs):
 def search_restaurants(query: str | None = None, cuisine: str | None = None,
                        city: str | None = None, limit: int = 20, dish_query: str | None = None,
                        max_price: int | None = None, min_spice: int | None = None,
-                       max_eta: int | None = None) -> list[dict[str, Any]]:
+                       max_eta: int | None = None, min_rating: float | None = None,
+                       max_spice: int | None = None) -> list[dict[str, Any]]:
     """Search open restaurants. Dish filters return matching dish IDs, prices and ETAs.
 
     Use dish_query for a dish name or an empty string for any matching dish.
     max_price is per dish in rupees, min_spice is 0–5, and max_eta is in minutes.
     """
     return _call_as_user(commerce.search_restaurants, query=query, cuisine=cuisine, city=city, limit=limit,
-                         dish_query=dish_query, max_price=max_price, min_spice=min_spice, max_eta=max_eta)
+                         dish_query=dish_query, max_price=max_price, min_spice=min_spice, max_eta=max_eta,
+                         min_rating=min_rating, max_spice=max_spice)
 
 
 @mcp.tool()
@@ -92,9 +95,14 @@ def get_menu(restaurant_id: str) -> dict[str, Any]:
 
 
 @mcp.tool()
-def add_to_cart(dish_id: str, quantity: int = 1) -> dict[str, Any]:
-    """Add a dish by its unique dish id to the user's one-restaurant cart."""
-    return _call_as_user(commerce.add_to_cart, dish_id, quantity, write=True)
+def add_to_cart(dish_id: str, quantity: int = 1, operation: Literal["add", "set", "remove", "replace"] = "add",
+                replace_dish_id: str | None = None) -> dict[str, Any]:
+    """Edit the user's cart by dish ID. add increments, set sets the exact quantity,
+    remove deletes a line, replace atomically replaces replace_dish_id with dish_id.
+    Call view_cart before editing an existing cart. Failed replacements preserve it.
+    """
+    return _call_as_user(commerce.add_to_cart, dish_id, quantity, operation=operation,
+                         replace_dish_id=replace_dish_id, write=True)
 
 
 @mcp.tool()

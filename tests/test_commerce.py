@@ -39,9 +39,39 @@ def test_cross_city_add_is_allowed_but_preview_refuses(client):
     signed_in(client, city="Pune")
     added = client.post("/api/cart/items", json={"dish_id": "D0001"})
     assert added.status_code == 200, added.text
+    assert added.json()["delivery_warning"]
     preview = client.post("/api/orders/preview", json={})
     assert preview.status_code == 400
     assert "Bengaluru" in preview.json()["detail"]
+
+
+def test_mcp_cart_edits_preserve_cart_when_replacement_is_unsafe(client):
+    from commerce import add_to_cart, CommerceError, view_cart
+    from models import User
+    signed_in(client)
+    user_id = client.get("/api/auth/profile").json()["user"]["id"]
+    with SessionLocal.begin() as db:
+        user = db.get(User, user_id)
+        add_to_cart(db, user, "D0001")
+        assert add_to_cart(db, user, "D0001", 2, operation="set")["items"][0]["quantity"] == 2
+        version = view_cart(db, user)["version"]
+        with pytest.raises(CommerceError):
+            add_to_cart(db, user, "D0002", operation="replace", replace_dish_id="D0001")
+        cart = view_cart(db, user)
+        assert cart["version"] == version and cart["items"][0]["dish_id"] == "D0001"
+        assert not add_to_cart(db, user, "D0001", operation="remove")["items"]
+        assert view_cart(db, user)["restaurant_id"] is None
+
+
+def test_rest_search_filters_rating_price_and_spice(client):
+    signed_in(client)
+    response = client.get("/api/restaurants", params={"dish_query": "", "min_rating": 4,
+                                                    "max_price": 300, "max_spice": 2})
+    assert response.status_code == 200
+    assert response.json()["restaurants"]
+    for restaurant in response.json()["restaurants"]:
+        assert restaurant["rating"] >= 4
+        assert all(dish["price"] <= 300 and dish["spice_level"] <= 2 for dish in restaurant["matching_dishes"])
 
 
 def test_cart_is_private_between_users(client):

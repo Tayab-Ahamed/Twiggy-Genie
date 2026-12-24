@@ -160,3 +160,35 @@ def test_make_it_two_without_an_existing_item_asks_what_item(client):
         reply = asyncio.run(genie.chat_turn(db, user, "make it two"))
     assert "What item" in reply["reply"]
     assert reply["tool_trace"] == []
+
+
+def test_quantity_edit_after_preview_requires_fresh_confirmation(client, monkeypatch):
+    user_id = create_user(client)
+    client.post("/api/cart/items", json={"dish_id": "D0001"})
+    conversation_id = str(uuid.uuid4())
+    with SessionLocal.begin() as db:
+        db.add(Conversation(id=conversation_id, user_id=user_id, pending_confirmation="old-preview",
+                            pending_total=343, high_value_stage=True))
+    calls = []
+
+    async def fake_mcp(base_url, token, method, params):
+        calls.append(params)
+        if params["name"] == "view_cart":
+            return {"structuredContent": {"items": [{"dish_id": "D0001", "quantity": 1}]}}
+        if params["name"] == "add_to_cart":
+            assert params["arguments"]["operation"] == "set" and params["arguments"]["quantity"] == 2
+            return {"structuredContent": {"items": [{"dish_id": "D0001", "quantity": 2}]}}
+        return {"structuredContent": {"confirmation_id": "new-preview", "total": 686,
+                                     "items": [{"name": "Dosa", "quantity": 2}],
+                                     "eta_minutes": 15, "address": "Bengaluru"}}
+
+    monkeypatch.setattr(genie, "_mcp_request", fake_mcp)
+    with SessionLocal() as db:
+        result = asyncio.run(genie.chat_turn(db, db.get(User, user_id), "make it two", conversation_id))
+        assert "686" in result["reply"] and "place_order" not in result["tool_trace"]
+        state = db.get(Conversation, conversation_id)
+        assert state.pending_confirmation == "new-preview" and not state.high_value_stage
+
+
+def test_request_budget_survives_quantity_followup():
+    assert genie._request_limit("make it two", [{"role": "user", "content": "Lunch under 300"}]) == 300

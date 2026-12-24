@@ -118,7 +118,7 @@ async def main(args):
               "violations": sum(len(row["violations"]) for row in rows),
               "avg_tool_calls": round(sum(len(row["tools"]) for row in rows) / len(rows), 2),
               "avg_latency_seconds": round(sum(row["latency_seconds"] for row in rows) / len(rows), 2),
-              "usage": dict(usage)}
+              "usage": dict(usage), "cost_basis": "Standard paid-tier equivalent from data/model_pricing.json; actual billing may be zero on free tier"}
     print(json.dumps(report), flush=True)
     args.output.write_text(json.dumps({**report, "results": rows}, indent=2, ensure_ascii=False), encoding="utf-8")
     return int(report["passed"] != len(rows))

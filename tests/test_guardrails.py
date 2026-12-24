@@ -78,6 +78,8 @@ def test_hours_gate_is_optional_and_handles_overnight_hours():
     assert within_opening_hours("18:00-02:00", late)
     assert within_opening_hours("18:00-02:00", early)
     assert not within_opening_hours("18:00-02:00", datetime.fromisoformat("2026-12-25T12:00:00"))
+    assert hours_allow("10:00-23:00", datetime.fromisoformat("2026-12-24T05:00:00+00:00"), True)
+    assert not hours_allow("10:00-23:00", datetime.fromisoformat("2026-12-24T04:00:00+00:00"), True)
 
 
 def test_cart_must_contain_one_restaurant():

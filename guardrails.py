@@ -6,7 +6,7 @@ import json
 import os
 import re
 from dataclasses import dataclass
-from datetime import datetime, time
+from datetime import datetime, time, timedelta, timezone
 from typing import Iterable
 
 
@@ -114,7 +114,8 @@ def within_opening_hours(open_hours: str, now: datetime) -> bool:
 def hours_allow(open_hours: str, now: datetime, enforce_hours: bool | None = None) -> bool:
     if enforce_hours is None:
         enforce_hours = os.getenv("ENFORCE_HOURS", "false").strip().casefold() == "true"
-    return not enforce_hours or within_opening_hours(open_hours, now)
+    local = now.astimezone(timezone(timedelta(hours=5, minutes=30))) if now.tzinfo else now
+    return not enforce_hours or within_opening_hours(open_hours, local)
 
 
 def cart_restaurant_allows(cart_restaurant_id: str | None, requested_restaurant_id: str) -> bool:

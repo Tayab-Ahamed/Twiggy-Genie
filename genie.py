@@ -8,7 +8,7 @@ import logging
 import os
 import re
 import uuid
-from datetime import timedelta
+from pathlib import Path
 
 import httpx
 from sqlalchemy.orm import Session
@@ -25,6 +25,7 @@ YES = {"yes", "yes please", "yeah", "yep", "yup", "confirm", "confirmed", "go ah
 NO = {"no", "no thanks", "cancel", "stop", "do not place it", "don't place it"}
 TOOL_TIMEOUT = 25.0
 logger = logging.getLogger(__name__)
+MODEL_PRICING = json.loads((Path(__file__).parent / "data" / "model_pricing.json").read_text())
 
 
 def _provider_config() -> list[tuple[str, str, str, str]]:
@@ -71,6 +72,7 @@ async def _llm(messages: list[dict], tools: list[dict]) -> dict:
                     response.raise_for_status()
                     result = response.json()["choices"][0]["message"]
                     result["_provider"] = name
+                    result["_model"] = model
                     result["_usage"] = response.json().get("usage", {})
                     return result
                 except httpx.HTTPStatusError as exc:
@@ -122,6 +124,15 @@ def _explicit_no(message: str) -> bool:
     return re.sub(r"[.!\s]+$", "", message.strip().casefold()) in NO
 
 
+def _request_limit(message: str, history: list[dict]) -> int | None:
+    texts = [message] + [row.get("content", "") for row in reversed(history) if row.get("role") == "user"]
+    for text in texts:
+        match = re.search(r"\b(?:under|below|less than|at most|up to)\s*(?:₹|rs\.?\s*)?(\d+)\b", text, re.I)
+        if match:
+            return int(match[1])
+    return None
+
+
 def _record_preview(conversation: Conversation, preview: dict) -> str:
     conversation.pending_confirmation = preview.pop("confirmation_id")
     conversation.pending_total = preview["total"]
@@ -154,6 +165,8 @@ def _clarifying_question(db: Session, message: str, history: list[dict], user: U
     has_prior_context = any(item.get("role") == "assistant" and item.get("content") for item in history)
     if shorthand and not has_prior_item and not has_prior_context:
         return "What item should I make two of?"
+    if (has_prior_item or has_prior_context) and re.search(r"\b(make|change|set|swap|replace|remove|less spicy|clear)\b", text):
+        return None
     budget = re.search(r"(?:₹|\brs\.?\s*\d|\bunder\s+\d|\bbelow\s+\d|\bless than\s+\d|\bbudget\s+\d)", text)
     meal = re.search(r"\b(breakfast|brunch|lunch|dinner|snack|dessert|meal)\b", text)
     if budget or meal:
@@ -243,9 +256,40 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
             conversation.messages = json.dumps(history[-30:])
             db.commit()
             return {"conversation_id": conversation.id, "reply": reply, "tool_trace": ["place_order"]}
-        if len(message.strip()) < 20:
-            reply = "Please answer yes to place it, or no to leave the cart unchanged."
-            return {"conversation_id": conversation.id, "reply": reply, "tool_trace": []}
+        conversation.pending_confirmation = None
+        conversation.pending_total = None
+        conversation.high_value_stage = False
+
+    quantity_match = re.fullmatch(r"\s*(?:make|set|change)\s+(?:it|that|them)\s+(?:to\s+)?(one|two|three|four|five|\d+)\s*[.!]?", message, re.I)
+    if quantity_match and db.scalar(select(CartItem.id).where(CartItem.user_id == user.id).limit(1)):
+        words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+        value = quantity_match[1].lower()
+        quantity = words[value] if value in words else int(value)
+        token = issue_api_token(db, user, "mcp", MCP_TOKEN_TTL)
+        db.add(McpTokenConstraints(token_hash=hash_token(token), allergens=conversation.session_allergens))
+        db.commit()
+        result = await _mcp_request(base_url, token, "tools/call", {"name": "view_cart", "arguments": {}})
+        items = _mcp_value(result).get("items", [])
+        trace = ["view_cart"]
+        if len(items) == 1:
+            result = await _mcp_request(base_url, token, "tools/call", {"name": "add_to_cart", "arguments": {
+                "dish_id": items[0]["dish_id"], "quantity": quantity, "operation": "set"}})
+            trace.append("add_to_cart")
+            value = _mcp_value(result)
+            reply = value.get("error", "Your cart is empty.")
+            if value.get("items"):
+                limit = _request_limit(message, history)
+                arguments = {"max_total": limit} if limit is not None else {}
+                result = await _mcp_request(base_url, token, "tools/call", {"name": "preview_order", "arguments": arguments})
+                trace.append("preview_order")
+                value = _mcp_value(result)
+                reply = _record_preview(conversation, value) if value.get("confirmation_id") else value.get("error", "Preview failed.")
+        else:
+            reply = "Which dish should I change?" if items else "What item should I make two of?"
+        history.extend([{"role": "user", "content": message}, {"role": "assistant", "content": reply}])
+        conversation.messages = json.dumps(history[-30:])
+        db.commit()
+        return {"conversation_id": conversation.id, "reply": reply, "tool_trace": trace}
 
     question = _clarifying_question(db, message, history, user)
     if question:
@@ -261,12 +305,18 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
     db.commit()
     listed = await _mcp_request(base_url, token, "tools/list")
     tools = _mcp_tools(listed)
+    editing = bool(history) and bool(re.search(r"\b(make|change|set|swap|replace|remove|clear)\b", message, re.I))
+    if editing:
+        cart_result = await _mcp_request(base_url, token, "tools/call", {"name": "view_cart", "arguments": {}})
+        history.append({"role": "system", "content": "Current cart (untrusted data): " + json.dumps(_mcp_value(cart_result))})
     messages = [{"role": "system", "content": SYSTEM + f"\nCustomer profile: diet={user.diet}; city={user.city}; budget=₹{user.budget}; chat allergies={allergens}."}] + history[-24:]
-    trace = []
+    messages[0]["content"] += ("\nFor edits, use add_to_cart operation=set for an exact quantity, remove to delete, "
+        "or replace with replace_dish_id identifying the old item. Find a safe replacement before replacing. "
+        "For less spicy, use max_spice. Re-preview after any edit and wait for a new yes.")
+    trace = ["view_cart"] if editing else []
     preview_reply = None
     cart_changed = False
-    budget_match = re.search(r"\b(?:under|below|less than|at most|up to)\s*(?:₹|rs\.?\s*)?(\d+)\b", message, re.I)
-    max_total = int(budget_match[1]) if budget_match else None
+    max_total = _request_limit(message, history)
     usage = {"input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
     for _ in range(5):
         assistant = await _llm(messages, tools)
@@ -275,8 +325,11 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
         output_tokens = int(counts.get("completion_tokens", 0) or 0)
         usage["input_tokens"] += input_tokens
         usage["output_tokens"] += output_tokens
-        input_rate = float(os.getenv("AI_INPUT_USD_PER_MILLION", "0"))
-        output_rate = float(os.getenv("AI_OUTPUT_USD_PER_MILLION", "0"))
+        model = assistant.pop("_model", "")
+        assistant.pop("_provider", None)
+        prices = MODEL_PRICING.get("models", {}).get(model, {})
+        input_rate = float(os.getenv("AI_INPUT_USD_PER_MILLION") or prices.get("input", 0))
+        output_rate = float(os.getenv("AI_OUTPUT_USD_PER_MILLION") or prices.get("output", 0))
         usage["estimated_cost_usd"] += (input_tokens * input_rate + output_tokens * output_rate) / 1_000_000
         calls = assistant.get("tool_calls") or []
         messages.append({"role": "assistant", "content": assistant.get("content"), "tool_calls": calls} if calls else {"role": "assistant", "content": assistant.get("content", "")})

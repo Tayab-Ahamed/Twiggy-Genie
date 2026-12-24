@@ -59,6 +59,8 @@ function App() {
   const [cart, setCart] = useState({ items: [], total: 0 });
   const [orders, setOrders] = useState([]);
   const [streamState, setStreamState] = useState("");
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [profileMessage, setProfileMessage] = useState("");
   const bottom = useRef(null);
   const composer = useRef(null);
 
@@ -198,6 +200,28 @@ function App() {
   function chooseExample(message) {
     setDraft(message);
     showAuth("signup");
+  }
+
+  async function saveProfile(event) {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api("/api/auth/profile", { method: "PATCH", body: JSON.stringify({
+        address: values.get("address").trim(), city: values.get("city"), diet: values.get("diet"),
+        allergens: values.get("allergens").split(",").map((value) => value.trim()).filter(Boolean),
+        budget: Number(values.get("budget")),
+      }) });
+      setUser(result.user);
+      setEditingProfile(false);
+      setProfileMessage("Preferences saved. Review your cart again before ordering.");
+      await refresh();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (!user) return <main className="auth-page">
@@ -385,7 +409,29 @@ function App() {
         </section>
 
         <div className="profile-note"><h3>Your preferences</h3><p>{dietNames[user.diet] || user.diet}</p>
-          <p className="allergy-note">{user.allergens?.length ? `Avoiding ${user.allergens.join(", ").replaceAll("_", " ")}` : "Tell Twiggy about any allergies before ordering."}</p></div>
+          <p className="allergy-note">{user.allergens?.length ? `Avoiding ${user.allergens.join(", ").replaceAll("_", " ")}` : "Tell Twiggy about any allergies before ordering."}</p>
+          <p className="allergy-note">{user.address} · Budget ₹{user.budget}</p>
+          <button type="button" className="text-button" aria-expanded={editingProfile}
+            onClick={() => setEditingProfile(!editingProfile)}> {editingProfile ? "Close preferences" : "Edit preferences & address"}</button>
+          {profileMessage && <p role="status">{profileMessage}</p>}
+          {editingProfile && <form className="auth-form profile-form" onSubmit={saveProfile}>
+            <label htmlFor="profile-address">Delivery address</label>
+            <input id="profile-address" name="address" defaultValue={user.address} maxLength={500} required />
+            <label htmlFor="profile-city">City</label>
+            <select id="profile-city" name="city" defaultValue={user.city}>
+              {["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"].map((value) => <option key={value}>{value}</option>)}
+            </select>
+            <label htmlFor="profile-diet">Dietary preference</label>
+            <select id="profile-diet" name="diet" defaultValue={user.diet}>
+              {Object.entries(dietNames).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+            <label htmlFor="profile-allergens">Allergies, separated by commas</label>
+            <input id="profile-allergens" name="allergens" defaultValue={user.allergens.join(", ")} placeholder="e.g. peanut, dairy" />
+            <label htmlFor="profile-budget">Default budget (₹)</label>
+            <input id="profile-budget" name="budget" type="number" min="0" max="1000000" defaultValue={user.budget} required />
+            <button className="primary" type="submit" disabled={busy}>Save preferences</button>
+          </form>}
+        </div>
       </aside>
     </main>
 
