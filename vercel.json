@@ -1,4 +1,4 @@
 {
   "framework": "fastapi",
-  "buildCommand": "npm install --prefix web && npm run build --prefix web"
+  "buildCommand": "npm install --prefix web && npm run build --prefix web && python scripts/prepare_vercel_static.py"
 }
