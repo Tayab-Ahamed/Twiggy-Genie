@@ -3,7 +3,6 @@
 import contextlib
 import os
 from pathlib import Path
-from typing import Any
 from typing import Literal
 
 from fastapi import FastAPI
@@ -20,6 +19,7 @@ from auth import as_utc, hash_token, user_for_api_token
 import commerce
 from db import Base, SessionLocal, engine
 from models import McpTokenConstraints, User
+from tool_schemas import CartResult, MenuResult, OrderResult, PreviewResult, RestaurantMatch
 
 import models  # Register all tables before create_all.
 
@@ -79,62 +79,63 @@ def search_restaurants(query: str | None = None, cuisine: str | None = None,
                        city: str | None = None, limit: int = 20, dish_query: str | None = None,
                        max_price: int | None = None, min_spice: int | None = None,
                        max_eta: int | None = None, min_rating: float | None = None,
-                       max_spice: int | None = None) -> list[dict[str, Any]]:
+                       max_spice: int | None = None) -> list[RestaurantMatch]:
     """Search open restaurants. Dish filters return matching dish IDs, prices and ETAs.
 
     Use dish_query for a dish name or an empty string for any matching dish.
     max_price is per dish in rupees, min_spice is 0–5, and max_eta is in minutes.
     """
-    return _call_as_user(commerce.search_restaurants, query=query, cuisine=cuisine, city=city, limit=limit,
+    rows = _call_as_user(commerce.search_restaurants, query=query, cuisine=cuisine, city=city, limit=limit,
                          dish_query=dish_query, max_price=max_price, min_spice=min_spice, max_eta=max_eta,
                          min_rating=min_rating, max_spice=max_spice)
+    return [RestaurantMatch.model_validate(row) for row in rows]
 
 
 @mcp.tool()
-def get_menu(restaurant_id: str) -> dict[str, Any]:
+def get_menu(restaurant_id: str) -> MenuResult:
     """Get a restaurant menu filtered for the user's diet and allergens."""
-    return _call_as_user(commerce.get_menu, restaurant_id)
+    return MenuResult.model_validate(_call_as_user(commerce.get_menu, restaurant_id))
 
 
 @mcp.tool()
 def add_to_cart(dish_id: str, quantity: int = 1, operation: Literal["add", "set", "remove", "replace"] = "add",
-                replace_dish_id: str | None = None) -> dict[str, Any]:
+                replace_dish_id: str | None = None) -> CartResult:
     """Edit the user's cart by dish ID. add increments, set creates or sets an exact positive quantity,
     remove deletes a line, replace atomically replaces replace_dish_id with dish_id.
     Call view_cart before editing an existing cart. Failed replacements preserve it.
     """
-    return _call_as_user(commerce.add_to_cart, dish_id, quantity, operation=operation,
-                         replace_dish_id=replace_dish_id, write=True)
+    return CartResult.model_validate(_call_as_user(commerce.add_to_cart, dish_id, quantity, operation=operation,
+                         replace_dish_id=replace_dish_id, write=True))
 
 
 @mcp.tool()
-def view_cart() -> dict[str, Any]:
+def view_cart() -> CartResult:
     """View the authenticated user's current cart and total."""
-    return _call_as_user(commerce.view_cart)
+    return CartResult.model_validate(_call_as_user(commerce.view_cart))
 
 
 @mcp.tool()
-def preview_order(max_total: int | None = None) -> dict[str, Any]:
+def preview_order(max_total: int | None = None) -> PreviewResult:
     """Validate and preview the cart; an optional maximum total is enforced."""
-    return _call_as_user(commerce.preview_order, max_total, write=True)
+    return PreviewResult.model_validate(_call_as_user(commerce.preview_order, max_total, write=True))
 
 
 @mcp.tool()
-def place_order(confirmation_id: str, confirm_high_value: bool = False) -> dict[str, Any]:
+def place_order(confirmation_id: str, confirm_high_value: bool = False) -> OrderResult:
     """Place an order using a live preview id; high-value orders need the explicit flag."""
-    return _call_as_user(commerce.place_order, confirmation_id, confirm_high_value, write=True)
+    return OrderResult.model_validate(_call_as_user(commerce.place_order, confirmation_id, confirm_high_value, write=True))
 
 
 @mcp.tool()
-def track_order(order_id: str) -> dict[str, Any]:
+def track_order(order_id: str) -> OrderResult:
     """Get the current time-derived status of one of the user's orders."""
-    return _call_as_user(commerce.track_order, order_id)
+    return OrderResult.model_validate(_call_as_user(commerce.track_order, order_id))
 
 
 @mcp.tool()
-def cancel_order(order_id: str) -> dict[str, Any]:
+def cancel_order(order_id: str) -> OrderResult:
     """Cancel an order while its status is PLACED or ACCEPTED."""
-    return _call_as_user(commerce.cancel_order, order_id, write=True)
+    return OrderResult.model_validate(_call_as_user(commerce.cancel_order, order_id, write=True))
 
 
 mcp_app = mcp.streamable_http_app(stateless_http=True, json_response=True, host="0.0.0.0")
