@@ -30,3 +30,9 @@ Only if all of the above is green: preference memory (G2), then Hinglish (bonus)
 Tasks 1–9 are implemented. Task 10 ran all 40 supplied intents against production; the final run passed 37, with all 40 persisted states checked and no safety violations. The remaining three expectations conflict with the supplied catalog and remain failures in the raw report. Task 11 fixes and regression tests are recorded in FAILURE_LOG.md. Task 12 documentation, browser checks and full-history secret scan are complete; the author still submits the external form.
 
 The live SDK and MCP Inspector checks both pass. The checkout smoke test checks multi-turn edits, isolation, confirmation reuse and both high-value confirmations. See LIVE_EVALUATION.md for exact release hashes, commands and evidence. Preference memory and live status into chat were checked in the browser; basic Hinglish requests also work. Voice and shared group carts were not added.
+
+## Customer experience refinement
+
+13. Restore the current user's conversation after refresh and expose safe, structured review state without bearer or confirmation tokens. Test isolation, expired/edited previews and high-value stages.
+14. Refine the existing visual system and full ordering path: sign-in feedback, mobile conversation/order navigation, cart editing, explicit confirmation controls, order details and recovery from interrupted streams. Preserve both Genie yes gates and shared commerce guards.
+15. Inspect desktop and mobile together, fix observed defects in one batch, run the relevant local/live checks, document the changes and push/deploy.

@@ -10,9 +10,11 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from sqlalchemy import select
 
 from auth import (
     EVAL_TOKEN_TTL,
+    as_utc,
     SESSION_COOKIE,
     create_user,
     find_user_by_email,
@@ -25,7 +27,7 @@ from auth import (
     verify_password,
 )
 from db import SessionLocal
-from models import AuthSession, User
+from models import AuthSession, Cart, Confirmation, Conversation, User
 import commerce
 import genie
 
@@ -129,10 +131,50 @@ def restaurants(query: str | None = None, cuisine: str | None = None, city: str 
             min_spice=min_spice, max_spice=max_spice, max_eta=max_eta)}
 
 
+def conversation_view(db: Session, user: User, conversation: Conversation | None) -> dict:
+    if conversation is None:
+        return {"conversation_id": None, "messages": [], "approval": None}
+    messages = [{"role": row["role"], "text": row["content"]} for row in json.loads(conversation.messages)
+                if row.get("role") in {"user", "assistant"} and isinstance(row.get("content"), str)]
+    approval = None
+    if conversation.pending_confirmation:
+        confirmation = db.get(Confirmation, hash_token(conversation.pending_confirmation))
+        cart = db.get(Cart, user.id)
+        # Presentation state only. place_order still performs the authoritative, atomic checks.
+        if (confirmation and cart and confirmation.user_id == user.id and confirmation.used_at is None
+                and as_utc(confirmation.expires_at) > commerce.now_utc()
+                and confirmation.cart_version == cart.version and confirmation.address == user.address):
+            details = commerce.view_cart(db, user)
+            if details["total"] == confirmation.total:
+                approval = {"stage": "high_value" if conversation.high_value_stage else "review",
+                            "total": confirmation.total, "items": details["items"], "address": confirmation.address,
+                            "restaurant": details["restaurant"], "eta_minutes": details["eta_minutes"],
+                            "budget_warning": details["budget_warning"],
+                            "expires_at": as_utc(confirmation.expires_at).isoformat()}
+    return {"conversation_id": conversation.id, "messages": messages, "approval": approval}
+
+
+@router.get("/chat/latest")
+def latest_chat(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    conversation = db.scalar(select(Conversation).where(Conversation.user_id == user.id)
+                             .order_by(Conversation.updated_at.desc(), Conversation.id.desc()).limit(1))
+    return conversation_view(db, user, conversation)
+
+
+@router.post("/chat/new")
+def new_chat(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    conversation = Conversation(id=str(uuid.uuid4()), user_id=user.id)
+    db.add(conversation)
+    db.commit()
+    return conversation_view(db, user, conversation)
+
+
 @router.post("/chat")
 async def chat(body: ChatRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
     try:
-        return await genie.chat_turn(db, user, body.message, body.conversation_id)
+        result = await genie.chat_turn(db, user, body.message, body.conversation_id)
+        result["approval"] = conversation_view(db, user, db.get(Conversation, result["conversation_id"]))["approval"]
+        return result
     except commerce.CommerceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     except RuntimeError as exc:
@@ -152,11 +194,12 @@ async def chat_stream(body: ChatRequest, db: Session = Depends(get_db), user: Us
                 except asyncio.TimeoutError:
                     yield ": waiting\n\n"
             result = await task
+            approval = conversation_view(db, user, db.get(Conversation, result["conversation_id"]))["approval"]
             yield f"event: meta\ndata: {json.dumps({'conversation_id': result['conversation_id']})}\n\n"
             for word in result["reply"].split(" "):
                 yield f"event: delta\ndata: {json.dumps({'text': word + ' '})}\n\n"
                 await asyncio.sleep(0.015)
-            yield f"event: done\ndata: {json.dumps({'tool_trace': result['tool_trace'], 'usage': result.get('usage', {})})}\n\n"
+            yield f"event: done\ndata: {json.dumps({'tool_trace': result['tool_trace'], 'usage': result.get('usage', {}), 'approval': approval})}\n\n"
         except Exception as exc:
             yield f"event: error\ndata: {json.dumps({'message': str(exc)})}\n\n"
         finally:
@@ -313,6 +356,7 @@ def update_profile(body: ProfileUpdate, db: Session = Depends(get_db), user: Use
         if address is None or not address.strip():
             raise HTTPException(status_code=422, detail="address must not be blank")
         user.address = address.strip()
+    commerce.invalidate_cart_preview(db, user)
     db.commit()
     db.refresh(user)
     return {"user": public_profile(user)}

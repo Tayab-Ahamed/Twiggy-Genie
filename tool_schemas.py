@@ -70,6 +70,8 @@ class CartLine(OrderLine):
 
 class CartResult(ToolResult):
     restaurant_id: str | None
+    restaurant: str | None
+    eta_minutes: int | None
     version: int
     items: list[CartLine]
     total: int

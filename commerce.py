@@ -143,8 +143,21 @@ def _cart_details(db: Session, user: User) -> dict:
                       "unit_price": dish.price, "line_total": line})
     restaurant = db.get(Restaurant, cart.restaurant_id) if cart.restaurant_id else None
     warning = city_delivery_check(restaurant.city, user.city)[1] if restaurant else None
-    return {"restaurant_id": cart.restaurant_id, "version": cart.version, "items": items,
+    eta = _delivery_eta(db, user, restaurant, max(dish.prep_minutes for _, dish in rows)) if restaurant and rows else None
+    return {"restaurant_id": cart.restaurant_id, "restaurant": restaurant.name if restaurant else None,
+            "eta_minutes": eta, "version": cart.version, "items": items,
             "total": total, "budget_warning": budget_warning(total, user.budget), "delivery_warning": warning}
+
+
+def invalidate_cart_preview(db: Session, user: User) -> None:
+    cart = db.get(Cart, user.id)
+    if cart is not None:
+        cart.version += 1
+
+
+def _delivery_eta(db: Session, user: User, restaurant: Restaurant, prep_minutes: int) -> int:
+    distance = _haversine_km(restaurant.lat, restaurant.lng, *_city_centre(db, user.city))
+    return round(prep_minutes + distance / 20 * 60)
 
 
 def view_cart(db: Session, user: User) -> dict:
@@ -251,8 +264,7 @@ def preview_order(db: Session, user: User, max_total: int | None = None) -> dict
     db.add(Confirmation(token_hash=hash_token(token), user_id=user.id, cart_version=cart.version,
                         total=total, address=user.address, expires_at=now_utc() + timedelta(minutes=10)))
     db.flush()
-    distance = _haversine_km(restaurant.lat, restaurant.lng, *_city_centre(db, user.city))
-    eta = round(max_prep + distance / 20 * 60)
+    eta = _delivery_eta(db, user, restaurant, max_prep)
     return {"restaurant": restaurant.name, "items": _cart_details(db, user)["items"],
             "total": total, "address": user.address, "eta_minutes": eta,
             "high_value_confirmation_required": high_value_confirmation_required(total),
