@@ -210,7 +210,9 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
         conversation.pending_total = None
         conversation.high_value_stage = False
         db.commit()
-        result = await _mcp_request(base_url, token, "tools/call", {"name": "preview_order", "arguments": {}})
+        limit = _request_limit(message, history)
+        arguments = {"max_total": limit} if limit is not None else {}
+        result = await _mcp_request(base_url, token, "tools/call", {"name": "preview_order", "arguments": arguments})
         preview = _mcp_value(result)
         reply = (_record_preview(conversation, preview) if preview.get("confirmation_id")
                  else preview.get("error", "I couldn't preview your cart."))

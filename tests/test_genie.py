@@ -192,3 +192,23 @@ def test_quantity_edit_after_preview_requires_fresh_confirmation(client, monkeyp
 
 def test_request_budget_survives_quantity_followup():
     assert genie._request_limit("make it two", [{"role": "user", "content": "Lunch under 300"}]) == 300
+
+
+def test_review_button_preserves_request_budget_and_clears_old_confirmation(client, monkeypatch):
+    user_id = create_user(client)
+    conversation_id = str(uuid.uuid4())
+    with SessionLocal.begin() as db:
+        db.add(Conversation(id=conversation_id, user_id=user_id,
+                            messages=json.dumps([{"role": "user", "content": "Lunch under 300"}]),
+                            pending_confirmation="old-preview", pending_total=250, high_value_stage=True))
+
+    async def fake_mcp(base_url, token, method, params):
+        assert params == {"name": "preview_order", "arguments": {"max_total": 300}}
+        return {"isError": True, "content": [{"text": "Cart exceeds your maximum of Rs 300."}]}
+
+    monkeypatch.setattr(genie, "_mcp_request", fake_mcp)
+    with SessionLocal() as db:
+        result = asyncio.run(genie.chat_turn(db, db.get(User, user_id), "Preview my cart", conversation_id))
+        assert "exceeds" in result["reply"]
+        state = db.get(Conversation, conversation_id)
+        assert state.pending_confirmation is None and not state.high_value_stage

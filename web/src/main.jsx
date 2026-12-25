@@ -381,7 +381,7 @@ function App() {
                 ? message.role === "assistant" ? <MessageText text={message.text} /> : message.text
                 : (busy ? "Looking through the menus…" : "")}</div>
               {message.trace?.length > 0 && <details className="trace">
-                <summary>What I checked <span>{message.trace.length} steps</span></summary>
+                <summary>What I checked <span>{message.trace.length} {message.trace.length === 1 ? "step" : "steps"}</span></summary>
                 <div className="trace-items">{message.trace.map((tool, toolIndex) => <code key={tool + toolIndex}>{tool.replaceAll("_", " ")}</code>)}</div>
               </details>}
             </div>
