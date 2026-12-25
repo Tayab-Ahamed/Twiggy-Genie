@@ -194,6 +194,32 @@ def test_request_budget_survives_quantity_followup():
     assert genie._request_limit("make it two", [{"role": "user", "content": "Lunch under 300"}]) == 300
 
 
+def test_named_dish_cannot_be_silently_substituted(client, monkeypatch):
+    user_id = create_user(client)
+
+    async def model(messages, tools):
+        return {"tool_calls": [{"id": "substitute", "function": {"name": "add_to_cart",
+                "arguments": json.dumps({"dish_id": "D0062"})}}]}
+
+    async def fake_mcp(base_url, token, method, params=None):
+        assert method == "tools/list", "An unchosen substitute must never reach the cart tool"
+        return {"tools": []}
+
+    monkeypatch.setattr(genie, "_llm", model)
+    monkeypatch.setattr(genie, "_mcp_request", fake_mcp)
+    with SessionLocal() as db:
+        result = asyncio.run(genie.chat_turn(db, db.get(User, user_id), "egg fried rice please"))
+    assert "alternatives" in result["reply"] and not result["tool_trace"]
+    assert not client.get("/api/cart").json()["items"]
+
+
+def test_replacement_name_detection_uses_the_requested_target(client):
+    with SessionLocal() as db:
+        assert not genie._named_dish_ids(db, "swap Paneer Butter Masala for something less spicy")
+        ids = genie._named_dish_ids(db, "replace Paneer Butter Masala with Idli Sambar")
+        assert "D0005" in ids
+
+
 def test_provider_failure_after_add_still_previews_without_ordering(client, monkeypatch):
     user_id = create_user(client)
     calls = []

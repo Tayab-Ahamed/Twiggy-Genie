@@ -134,6 +134,16 @@ def _request_limit(message: str, history: list[dict]) -> int | None:
     return None
 
 
+def _named_dish_ids(db: Session, message: str) -> set[str]:
+    """Recognize explicit catalog names so the model cannot add an unchosen substitute."""
+    text = message.casefold()
+    replacement = re.search(r"\b(?:swap|replace|switch)\b.+?\b(?:for|with|to)\b(.*)", text)
+    if replacement:
+        text = replacement[1]  # The old dish identifies what to remove, not the replacement to choose.
+    return {dish_id for dish_id, name in db.execute(select(Dish.id, Dish.name))
+            if re.search(r"(?<!\w)" + re.escape(re.sub(r"\s*\([^)]*\)$", "", name).casefold()) + r"s?(?!\w)", text)}
+
+
 def _record_preview(conversation: Conversation, preview: dict) -> str:
     conversation.pending_confirmation = preview.pop("confirmation_id")
     conversation.pending_total = preview["total"]
@@ -326,6 +336,8 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
         "For 'order', 'get me', or 'pick for me', choose a suitable matching dish when constraints are clear. "
         "Once matching_dishes contains a suitable dish ID, add it and preview instead of repeating searches.")
     trace = ["view_cart"] if editing else []
+    requested_ids = _named_dish_ids(db, message)
+    substitution_refused = False
     preview_reply = None
     cart_changed = False
     max_total = _request_limit(message, history)
@@ -357,6 +369,12 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
         for call in calls:
             name = call["function"]["name"]
             arguments = json.loads(call["function"].get("arguments") or "{}")
+            if (name == "add_to_cart" and requested_ids
+                    and arguments.get("operation", "add") != "remove" and arguments.get("quantity", 1) > 0
+                    and arguments.get("dish_id") not in requested_ids):
+                reply = "I couldn't prepare the named dish. Would you like me to show alternatives before changing your cart?"
+                substitution_refused = True
+                break
             if name == "place_order":
                 value = {"error": "Order placement requires the server-confirmed yes flow."}
             else:
@@ -376,6 +394,8 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
                     preview_reply = _record_preview(conversation, value)
                     break
             messages.append({"role": "tool", "tool_call_id": call["id"], "name": name, "content": json.dumps(value, ensure_ascii=False)})
+        if substitution_refused:
+            break
         if preview_reply is not None:
             reply = preview_reply
             # Save clean conversational context for the next user turn.
