@@ -118,7 +118,7 @@ def test_cart_review_uses_mcp_without_a_model(client, monkeypatch):
 
 def test_explicit_order_still_previews_after_model_turn_budget(client, monkeypatch):
     user_id = create_user(client)
-    tool_names = iter(["search_restaurants"] * 4 + ["add_to_cart"])
+    tool_names = iter(["search_restaurants"] * (genie.MAX_TOOL_ROUNDS - 1) + ["add_to_cart"])
     used = []
 
     async def model(messages, tools):

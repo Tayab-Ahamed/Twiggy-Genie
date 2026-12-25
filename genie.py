@@ -24,6 +24,7 @@ from sqlalchemy import select
 YES = {"yes", "yes please", "yeah", "yep", "yup", "confirm", "confirmed", "go ahead", "do it", "place it", "place the order"}
 NO = {"no", "no thanks", "cancel", "stop", "do not place it", "don't place it"}
 TOOL_TIMEOUT = 25.0
+MAX_TOOL_ROUNDS = 8
 logger = logging.getLogger(__name__)
 MODEL_PRICING = json.loads((Path(__file__).parent / "data" / "model_pricing.json").read_text())
 
@@ -320,13 +321,16 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
         "For order tracking or cancellation, use track_order or cancel_order directly when the order ID is given. "
         "For usual or order again, view_cart includes this user's recent_orders. Use only that evidence "
         "and re-check current menus and preferences. If there is no history ask what they'd like. "
-        "Reply in Hinglish when the user uses Hinglish, retaining exact IDs, prices and confirmation rules.")
+        "Use English for English-only requests. Use Hinglish only when the user uses Hindi or Hinglish. "
+        "Retain exact IDs, prices and confirmation rules in either language. "
+        "For 'order', 'get me', or 'pick for me', choose a suitable matching dish when constraints are clear. "
+        "Once matching_dishes contains a suitable dish ID, add it and preview instead of repeating searches.")
     trace = ["view_cart"] if editing else []
     preview_reply = None
     cart_changed = False
     max_total = _request_limit(message, history)
     usage = {"input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
-    for _ in range(5):
+    for _ in range(MAX_TOOL_ROUNDS):
         try:
             assistant = await _llm(messages, tools)
         except RuntimeError:
