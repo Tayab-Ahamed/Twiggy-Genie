@@ -63,6 +63,8 @@ function App() {
   const [profileMessage, setProfileMessage] = useState("");
   const bottom = useRef(null);
   const composer = useRef(null);
+  const orderStreams = useRef(new Map());
+  const orderStatuses = useRef(new Map());
 
   async function refresh() {
     const result = await Promise.all([api("/api/cart"), api("/api/orders")]);
@@ -83,6 +85,13 @@ function App() {
   useEffect(() => {
     if (bottom.current) bottom.current.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages]);
+
+  useEffect(() => {
+    if (!user) return;
+    orders.filter((order) => !["DELIVERED", "CANCELLED"].includes(order.status)).forEach((order) => listenOrder(order.id));
+  }, [orders, user]);
+
+  useEffect(() => () => orderStreams.current.forEach((stream) => stream.close()), []);
 
   async function authenticate(event) {
     event.preventDefault();
@@ -113,9 +122,10 @@ function App() {
     setError("");
     setBusy(true);
     setStreamState("Checking your request");
+    const responseId = crypto.randomUUID();
     setMessages((list) => list.concat([
       { role: "user", text },
-      { role: "assistant", text: "", trace: [] },
+      { id: responseId, role: "assistant", text: "", trace: [] },
     ]));
     try {
       const response = await fetch("/api/chat/stream", {
@@ -141,11 +151,16 @@ function App() {
           const data = JSON.parse(raw);
           if (type === "meta") setConversation(data.conversation_id);
           if (type === "delta") setMessages((list) => list.map((item, index) => (
-            index === list.length - 1 ? Object.assign({}, item, { text: item.text + data.text }) : item
+            item.id === responseId ? Object.assign({}, item, { text: item.text + data.text }) : item
           )));
           if (type === "done") setMessages((list) => list.map((item, index) => (
-            index === list.length - 1 ? Object.assign({}, item, { trace: data.tool_trace }) : item
+            item.id === responseId ? Object.assign({}, item, { trace: data.tool_trace }) : item
           )));
+          if (type === "tool") {
+            setStreamState(data.state === "started" ? data.tool.replaceAll("_", " ") + "…" : "Checking your request");
+            if (data.state === "completed") setMessages((list) => list.map((item) => item.id === responseId
+              ? { ...item, trace: [...item.trace, data.tool] } : item));
+          }
           if (type === "error") throw new Error(data.message);
         }
       }
@@ -153,7 +168,7 @@ function App() {
     } catch (err) {
       setError(err.message || "Something went wrong. Please try again.");
       setMessages((list) => list.map((item, index) => (
-        index === list.length - 1 && !item.text
+        item.id === responseId && !item.text
           ? Object.assign({}, item, { text: "I couldn't complete that just now. Please try again." })
           : item
       )));
@@ -168,6 +183,9 @@ function App() {
     try {
       await api("/api/auth/logout", { method: "POST" });
     } finally {
+      orderStreams.current.forEach((stream) => stream.close());
+      orderStreams.current.clear();
+      orderStatuses.current.clear();
       setUser(null);
       setMessages([]);
       setConversation(null);
@@ -177,13 +195,23 @@ function App() {
   }
 
   function listenOrder(id) {
+    if (orderStreams.current.has(id)) return;
     const stream = new EventSource("/api/orders/" + id + "/events");
+    orderStreams.current.set(id, stream);
     stream.addEventListener("status", (event) => {
       const order = JSON.parse(event.data);
+      const previous = orderStatuses.current.get(id);
+      orderStatuses.current.set(id, order.status);
       setOrders((list) => list.map((item) => item.id === order.id ? order : item));
-      if (order.status === "DELIVERED" || order.status === "CANCELLED") stream.close();
+      if (previous && previous !== order.status) setMessages((list) => list.concat({
+        role: "assistant", text: `${order.restaurant} · ${order.status.replaceAll("_", " ")}\nOrder ${order.id}`, trace: ["track_order"],
+      }));
+      if (["DELIVERED", "CANCELLED"].includes(order.status)) {
+        stream.close();
+        orderStreams.current.delete(id);
+      }
     });
-    stream.onerror = () => stream.close();
+    // EventSource reconnects when a finite server stream ends.
   }
 
   function usePrompt(prompt) {

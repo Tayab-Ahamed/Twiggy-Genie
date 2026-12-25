@@ -74,6 +74,17 @@ def test_rest_search_filters_rating_price_and_spice(client):
         assert all(dish["price"] <= 300 and dish["spice_level"] <= 2 for dish in restaurant["matching_dishes"])
 
 
+def test_recent_order_memory_is_owned_by_the_user(client):
+    signed_in(client)
+    client.post("/api/cart/items", json={"dish_id": "D0001"})
+    preview = client.post("/api/orders/preview", json={}).json()
+    order = client.post("/api/orders", json={"confirmation_id": preview["confirmation_id"]}).json()
+    recent = client.get("/api/cart").json()["recent_orders"]
+    assert recent[0]["id"] == order["id"] and recent[0]["items"][0]["dish_id"] == "D0001"
+    signed_in(client)
+    assert client.get("/api/cart").json()["recent_orders"] == []
+
+
 def test_cart_is_private_between_users(client):
     signed_in(client, city="Bengaluru")
     client.post("/api/cart/items", json={"dish_id": "D0001"})

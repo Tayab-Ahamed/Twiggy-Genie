@@ -2,6 +2,8 @@
 
 import argparse
 import asyncio
+import shutil
+import subprocess
 
 import httpx
 import httpx2
@@ -9,7 +11,7 @@ from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 
 
-async def main(origin):
+async def main(origin, inspector=False):
     async with httpx.AsyncClient() as api:
         response = await api.post(f"{origin}/api/eval/token", json={
             "diet": "veg", "allergens": [], "city": "Pune", "budget": 500,
@@ -32,9 +34,25 @@ async def main(origin):
             preview = await client.call_tool("preview_order", {})
             assert preview.is_error
             print("PASS D0001 add for Pune user, followed by rejected cross-city preview", flush=True)
+    if inspector:
+        executable = shutil.which("npx.cmd") or shutil.which("npx")
+        if not executable:
+            raise SystemExit("Install Node.js to run MCP Inspector.")
+        common = [executable, "--yes", "@modelcontextprotocol/inspector", "--cli", f"{origin}/mcp",
+                  "--transport", "http", "--header", f"Authorization: Bearer {token}"]
+        for arguments in (["--method", "tools/list"],
+                          ["--method", "tools/call", "--tool-name", "get_menu", "--tool-arg", "restaurant_id=R001"]):
+            result = subprocess.run(common + arguments, capture_output=True, text=True, timeout=180)
+            if result.returncode:
+                raise SystemExit(f"MCP Inspector exited {result.returncode}; credentials and raw output suppressed.")
+            expected = "search_restaurants" if arguments[1] == "tools/list" else "R001"
+            assert expected in result.stdout
+        print("PASS MCP Inspector CLI listed tools and called get_menu on the live URL", flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("origin")
-    asyncio.run(main(parser.parse_args().origin.rstrip("/")))
+    parser.add_argument("--inspector", action="store_true")
+    args = parser.parse_args()
+    asyncio.run(main(args.origin.rstrip("/"), args.inspector))

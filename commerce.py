@@ -148,7 +148,11 @@ def _cart_details(db: Session, user: User) -> dict:
 
 
 def view_cart(db: Session, user: User) -> dict:
-    return _cart_details(db, user)
+    result = _cart_details(db, user)
+    recent = db.scalars(select(Order).where(Order.user_id == user.id, Order.cancelled_at.is_(None))
+                        .order_by(Order.placed_at.desc()).limit(3)).all()
+    result["recent_orders"] = [order_view(db, user, order) for order in recent]
+    return result
 
 
 def add_to_cart(db: Session, user: User, dish_id: str, quantity: int = 1,

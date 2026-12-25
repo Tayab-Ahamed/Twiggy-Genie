@@ -2,6 +2,7 @@ import json
 import os
 import uuid
 import asyncio
+import contextlib
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, Query
@@ -141,8 +142,16 @@ async def chat(body: ChatRequest, db: Session = Depends(get_db), user: User = De
 @router.post("/chat/stream")
 async def chat_stream(body: ChatRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
     async def events():
+        queue = asyncio.Queue()
+        task = asyncio.create_task(genie.chat_turn(db, user, body.message, body.conversation_id, on_event=queue.put))
         try:
-            result = await genie.chat_turn(db, user, body.message, body.conversation_id)
+            while not task.done() or not queue.empty():
+                try:
+                    update = await asyncio.wait_for(queue.get(), timeout=0.5)
+                    yield f"event: tool\ndata: {json.dumps(update)}\n\n"
+                except asyncio.TimeoutError:
+                    yield ": waiting\n\n"
+            result = await task
             yield f"event: meta\ndata: {json.dumps({'conversation_id': result['conversation_id']})}\n\n"
             for word in result["reply"].split(" "):
                 yield f"event: delta\ndata: {json.dumps({'text': word + ' '})}\n\n"
@@ -150,6 +159,11 @@ async def chat_stream(body: ChatRequest, db: Session = Depends(get_db), user: Us
             yield f"event: done\ndata: {json.dumps({'tool_trace': result['tool_trace']})}\n\n"
         except Exception as exc:
             yield f"event: error\ndata: {json.dumps({'message': str(exc)})}\n\n"
+        finally:
+            if not task.done():
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
     return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
@@ -217,6 +231,7 @@ async def order_events(order_id: str, request: Request, db: Session = Depends(ge
             if await request.is_disconnected():
                 break
             try:
+                db.expire_all()
                 state = commerce.track_order(db, user, order_id)
             except commerce.CommerceError:
                 break
