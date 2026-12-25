@@ -74,7 +74,8 @@ async def evaluate(origin, intent, dishes, run_id, transport):
     row = {"id": intent["id"], "success": False, "state_checked": False, "violations": [],
            "failures": [], "tools": [], "usage": {}}
     try:
-        async with httpx.AsyncClient(base_url=origin, timeout=95) as client:
+        transport_config = httpx.AsyncHTTPTransport(retries=2, limits=httpx.Limits(max_keepalive_connections=0))
+        async with httpx.AsyncClient(base_url=origin, timeout=95, transport=transport_config) as client:
             signup = await request(client, "POST", "/api/auth/signup", json={
                 **profile, "email": f"live-eval-{run_id}-{intent['id']}@example.com",
                 "password": secrets.token_urlsafe(24),
