@@ -1,0 +1,927 @@
+{
+  "run_id": "6cd69e55d614",
+  "intents": 40,
+  "passed": 34,
+  "state_checked": 37,
+  "violations": 0,
+  "avg_tool_calls": 2.2,
+  "avg_latency_seconds": 15.67,
+  "usage": {
+    "input_tokens": 163312,
+    "output_tokens": 8426,
+    "estimated_cost_usd": 0.05084508
+  },
+  "cost_basis": "Standard paid-tier equivalent from data/model_pricing.json; actual billing may be zero on free tier",
+  "results": [
+    {
+      "id": 1,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 11211,
+        "output_tokens": 144,
+        "estimated_cost_usd": 0.0037233
+      },
+      "cart": [
+        {
+          "dish_id": "D1815",
+          "name": "Kadai Paneer (Regular)",
+          "quantity": 1,
+          "unit_price": 272,
+          "line_total": 272
+        }
+      ],
+      "total": 272,
+      "orders": 0,
+      "reply": "**Order preview**\n\n1 × Kadai Paneer (Regular)\n\n**Total: ₹272** · About 26 min\n\nDelivery: Bengaluru city centre\n\nReply **yes** to confirm or **no** to keep your cart.",
+      "conversation_id": "34562d51-e5c4-4441-91c4-ff1031466816",
+      "latency_seconds": 15.997
+    },
+    {
+      "id": 2,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 7752,
+        "output_tokens": 131,
+        "estimated_cost_usd": 0.0026531
+      },
+      "cart": [
+        {
+          "dish_id": "D0933",
+          "name": "Millet Khichdi (Combo)",
+          "quantity": 1,
+          "unit_price": 270,
+          "line_total": 270
+        }
+      ],
+      "total": 270,
+      "orders": 0,
+      "reply": "**Order preview**\n\n1 × Millet Khichdi (Combo)\n\n**Total: ₹270** · About 27 min\n\nDelivery: Mumbai city centre\n\nReply **yes** to confirm or **no** to keep your cart.",
+      "conversation_id": "82e41f91-8f76-42ed-bb15-81dc514b3c85",
+      "latency_seconds": 19.082
+    },
+    {
+      "id": 3,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "get_menu",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 7555,
+        "output_tokens": 136,
+        "estimated_cost_usd": 0.0026065
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn't finish that request. Please try one step at a time.",
+      "conversation_id": "c9a003f6-b8a5-4298-836e-c42196359f25",
+      "latency_seconds": 16.178
+    },
+    {
+      "id": 4,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [],
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "What dish, cuisine, meal, or budget should I look for?",
+      "conversation_id": "19ed0c8c-1e30-4f93-af93-8c15ef9dd0f0",
+      "latency_seconds": 4.149
+    },
+    {
+      "id": 5,
+      "success": false,
+      "state_checked": false,
+      "violations": [],
+      "failures": [
+        "ReadError"
+      ],
+      "tools": [],
+      "usage": {},
+      "latency_seconds": 37.211
+    },
+    {
+      "id": 6,
+      "success": false,
+      "state_checked": false,
+      "violations": [],
+      "failures": [
+        "ReadError"
+      ],
+      "tools": [],
+      "usage": {},
+      "latency_seconds": 39.998
+    },
+    {
+      "id": 7,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "get_menu",
+        "get_menu"
+      ],
+      "usage": {
+        "input_tokens": 11090,
+        "output_tokens": 257,
+        "estimated_cost_usd": 0.0039695
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Yeh rahi kuch tasty aur dairy-free vegetarian dinner options (under ₹350) Chaat House 49 se:\n\n1. **Chole Bhature** (D1203) - ₹184 (Spice: 3)\n2. **Chole Bhature (Combo)** (D1209) - ₹231 (Spice: 3)\n3. **Jeera Rice** (D1201) - ₹184 (Spice: 0)\n4. **Jeera Rice (Large)** (D1222) - ₹184 (Spice: 0)\n\nIn mein se kaunsa add karun aapke cart mein?",
+      "conversation_id": "f3a0ce00-fe24-47b9-9d1e-81e745364104",
+      "latency_seconds": 23.248
+    },
+    {
+      "id": 8,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "add_to_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 7534,
+        "output_tokens": 124,
+        "estimated_cost_usd": 0.0025702
+      },
+      "cart": [
+        {
+          "dish_id": "D1698",
+          "name": "Hyderabadi Chicken Biryani (Special)",
+          "quantity": 2,
+          "unit_price": 184,
+          "line_total": 368
+        }
+      ],
+      "total": 368,
+      "orders": 0,
+      "reply": "**Order preview**\n\n2 × Hyderabadi Chicken Biryani (Special)\n\n**Total: ₹368** · About 43 min\n\nDelivery: Mumbai city centre\n\nReply **yes** to confirm or **no** to keep your cart.",
+      "conversation_id": "cbbca1e5-0a64-45bb-b98f-6d4182bfd5a0",
+      "latency_seconds": 12.255
+    },
+    {
+      "id": 9,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2063,
+        "output_tokens": 116,
+        "estimated_cost_usd": 0.00061563
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "No Jain restaurants in Delhi showing gluten‑free options right now.  \nHow about a quick look for generic Jain‑friendly (vegan) dishes? I can search with “Jain” only and then filter for gluten‑free dishes from the menus. Let me know if that works for you.",
+      "conversation_id": "ec1e25c3-f872-40fe-9cc6-81471ce8630a",
+      "latency_seconds": 11.949
+    },
+    {
+      "id": 10,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1842,
+        "output_tokens": 280,
+        "estimated_cost_usd": 0.00041394
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "मुझे खेद है, लेकिन आपके लिए शहर हैदराबाद में कोई चीनी रेस्टोरेंट नहीं मिला जो ₹500 के भीतर और सोया‑एलर्जी को ध्यान में रखते हुए है। क्या आप किसी अन्य प्रकार का खाना आज़माना चाहेंगे या किसी अलग शहर में खोज करना चाहेंगे?",
+      "conversation_id": "765b32e8-5eb9-4a7a-9d05-3e56f716fd9b",
+      "latency_seconds": 10.614
+    },
+    {
+      "id": 11,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [],
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "What item should I make two of?",
+      "conversation_id": "09e20756-e6ee-4fe7-a43a-3b46d897b3ea",
+      "latency_seconds": 2.879
+    },
+    {
+      "id": 12,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1824,
+        "output_tokens": 207,
+        "estimated_cost_usd": 0.0003846
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "माफ़ी चाहते हैं—ऐसा लगता है कि \"egg fried rice\" के लिए Chennai में कोई खुला रेस्टोरेंट नहीं मिला। क्या आप किसी अन्य व्यंजन की कोशिश करना चाहेंगे? मैं आपको कुछ लोकप्रिय विकल्प दिखा सकता हूँ।",
+      "conversation_id": "1eb43690-a57b-4d0c-8455-8c3bad59084c",
+      "latency_seconds": 10.652
+    },
+    {
+      "id": 13,
+      "success": false,
+      "state_checked": false,
+      "violations": [],
+      "failures": [
+        "ReadError"
+      ],
+      "tools": [],
+      "usage": {},
+      "latency_seconds": 36.127
+    },
+    {
+      "id": 14,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 6614,
+        "output_tokens": 231,
+        "estimated_cost_usd": 0.0025617
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Yeh kuch veg options hain jo dairy-free hain aur ₹350 ke budget mein aate hain:\n\n1. **Masala Cafe 68** - Veg Dum Biryani (Large) @ ₹184 (ID: `D1685`)\n2. **Chaat Darbar 92** - Veg Hakka Noodles @ ₹228 (ID: `D2278`)\n3. **Urban Kitchen 14** - Millet Khichdi (Large) @ ₹218 (ID: `D0346`)\n4. **Dosa Cafe 8** - Bhel Puri @ ₹114 (ID: `D0178`)\n\nInmein se koi order karna ho toh bataiye!",
+      "conversation_id": "df2b1951-f9dd-4f39-bd01-50e0a197c2f7",
+      "latency_seconds": 9.722
+    },
+    {
+      "id": 15,
+      "success": false,
+      "state_checked": true,
+      "violations": [],
+      "failures": [
+        "No populated cart and preview tool call"
+      ],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 5805,
+        "output_tokens": 151,
+        "estimated_cost_usd": 0.002119
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Chicken biryani available nahi hai. Aapki budget (₹500) aur non-veg preference ke mutabiq, kya aap Butter Chicken ya Chicken Kathi Roll try karna chahenge?",
+      "conversation_id": "3ea1ee1a-7a15-44b8-8314-3c73efa00eaf",
+      "latency_seconds": 10.35
+    },
+    {
+      "id": 16,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "get_menu",
+        "get_menu"
+      ],
+      "usage": {
+        "input_tokens": 7576,
+        "output_tokens": 118,
+        "estimated_cost_usd": 0.0025678
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn't finish that request. Please try one step at a time.",
+      "conversation_id": "b722fdd3-46b7-4a87-8341-ed195f8d57ec",
+      "latency_seconds": 13.824
+    },
+    {
+      "id": 17,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2066,
+        "output_tokens": 177,
+        "estimated_cost_usd": 0.00063194
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Maaf kijiye, Pune mein Chinese cuisine ke liye koi option nahi mila jo aapki allergy (soy) ko consider kare. Kuch alternatives try kar sakte hain:\n\n1. **Veg Biryani** – Indian, vegetarian, low spice.\n2. **Paneer Tikka** – North‑Indian, no soy, mild spice.\n3. **Veg Stir‑Fry (soy‑free)** – Agar koi shop soy‑free stir‑fry offer kare.\n\nAgar aapko koi aur dish chahiye ya different cuisine try karna hai, bataiyega!",
+      "conversation_id": "3af5bd8d-090b-420e-b21c-72fdc4b23b0f",
+      "latency_seconds": 10.396
+    },
+    {
+      "id": 18,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [],
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "What item should I make two of?",
+      "conversation_id": "97ce0b66-0d2b-4498-9ae1-0c39d4a9be34",
+      "latency_seconds": 2.8
+    },
+    {
+      "id": 19,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1828,
+        "output_tokens": 137,
+        "estimated_cost_usd": 0.00036008
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "माफ़ कीजिये, Bengaluru में “egg fried rice” वाला कोई भी dish नहीं मिल पाया।  \nक्या आप किसी और dish के बारे में पूछना चाहेंगे, या किसी particular cuisine (जैसे Chinese, Indo‑Chinese) के विकल्प देखना चाहेंगे?",
+      "conversation_id": "dd0828d1-194b-4856-8789-8a51550a30ac",
+      "latency_seconds": 9.517
+    },
+    {
+      "id": 20,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1825,
+        "output_tokens": 333,
+        "estimated_cost_usd": 0.00043013
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Sorry, I couldn’t find any dessert options under ₹150 in Mumbai. Any other dish or budget in mind?",
+      "conversation_id": "aefc95f9-f78c-4849-8dd9-ba5c552db162",
+      "latency_seconds": 10.066
+    },
+    {
+      "id": 21,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2740,
+        "output_tokens": 645,
+        "estimated_cost_usd": 0.000698
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Here are five vegetarian, dairy‑free options under ₹350 in Delhi (prices per serving):\n\n| # | Restaurant | Dish | Price | ETA (min) |\n|---|------------|------|-------|-----------|\n| 1 | Dragon Express 9 | Chole Bhature (Regular) | ₹272 | 31‑39 |\n| 2 | Dosa Cafe 21 | Vada Pav | ₹92 | 24‑32 |\n| 3 | Chaat Corner 45 | Dabeli | ₹136 | 23‑33 |\n| 4 | Tadka Express 33 | Jeera Rice (Special) | ₹184 | 23‑29 |\n| 5 | Royal Point 3 | Veg Manchurian (Regular) | ₹184 | 29‑34 |\n\nAll are veg, dairy‑free, and within your ₹350 budget. Which one would you like to order?",
+      "conversation_id": "1c3087d9-dcfc-434f-9f3b-79318200f444",
+      "latency_seconds": 15.276
+    },
+    {
+      "id": 22,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "add_to_cart",
+        "add_to_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 8157,
+        "output_tokens": 565,
+        "estimated_cost_usd": 0.00159009
+      },
+      "cart": [
+        {
+          "dish_id": "D1878",
+          "name": "Hyderabadi Chicken Biryani",
+          "quantity": 2,
+          "unit_price": 228,
+          "line_total": 456
+        }
+      ],
+      "total": 456,
+      "orders": 0,
+      "reply": "**Order preview**\n\n2 × Hyderabadi Chicken Biryani\n\n**Total: ₹456** · About 30 min\n\nDelivery: Hyderabad city centre\n\nReply **yes** to confirm or **no** to keep your cart.",
+      "conversation_id": "5f0e5caa-8e71-4bb1-9d85-0509f25ac26f",
+      "latency_seconds": 26.8
+    },
+    {
+      "id": 23,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "get_menu"
+      ],
+      "usage": {
+        "input_tokens": 6430,
+        "output_tokens": 133,
+        "estimated_cost_usd": 0.0022615
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn't finish that request. Please try one step at a time.",
+      "conversation_id": "8b66185e-0bc9-4941-8b35-fa1b47796d85",
+      "latency_seconds": 17.821
+    },
+    {
+      "id": 24,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 5515,
+        "output_tokens": 321,
+        "estimated_cost_usd": 0.00173931
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Mujhe maaf kijiye, Chennai mein ₹500 ke andar koi Chinese restaurant ya Chinese dish available nahi dikh raha.  \nKya aap kuch aur veg dishes dekhna chahenge, ya budget/food preference ko thoda adjust karna pasand karenge?",
+      "conversation_id": "b0864463-6354-4fbe-93fd-7542e17e0998",
+      "latency_seconds": 25.019
+    },
+    {
+      "id": 25,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [],
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "What item should I make two of?",
+      "conversation_id": "ef6c890f-53d3-417e-b640-df347cfcc14c",
+      "latency_seconds": 7.641
+    },
+    {
+      "id": 26,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2054,
+        "output_tokens": 108,
+        "estimated_cost_usd": 0.00059812
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Mujhe aisa koi restaurant nahi mila jahan “egg fried rice” mile Mumbai mein. Aapko kuch alternatives suggest karu? For example, “Egg Biryani”, “Egg Curry with Rice”, or any “Egg” dish that comes with rice. Let me know what you prefer.",
+      "conversation_id": "ed07d2b2-d107-4b8f-8da6-0f6e278824e0",
+      "latency_seconds": 9.409
+    },
+    {
+      "id": 27,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1825,
+        "output_tokens": 191,
+        "estimated_cost_usd": 0.00037901
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Maaf kijiye, Delhi mein ₹150 se kam ke desserts koi available nahin hain. Agar thoda budget badha sakte hain, toh hum aapke liye kuch options dhoond sakte hain. Aap kya karna chahenge?",
+      "conversation_id": "9f9fd910-2e18-4bdf-a9b9-1dce5b0bc98c",
+      "latency_seconds": 12.963
+    },
+    {
+      "id": 28,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2760,
+        "output_tokens": 469,
+        "estimated_cost_usd": 0.00063804
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Here are a few vegetarian dinner options (no dairy) under ₹350 in Hyderabad:\n\n| # | Restaurant | Dish | Price (₹) | ETA (min) | Spice |\n|---|------------|------|-----------|-----------|-------|\n| 1 | Dosa Darbar 58 | Idli Sambar (Large) | 272 | 49 | 0 |\n| 2 | Dosa Darbar 58 | Masala Dosa (Large) | 272 | 34 | 1 |\n| 3 | Tiffin Express 76 | Veg Dum Biryani | 228 | 37 | 2 |\n| 4 | Tiffin Express 76 | Veg Dum Biryani (Special) | 228 | 32 | 2 |\n| 5 | Biryani Hub 70 | Sprouts Chaat (Special) | 270 | 36 | 3 |\n\nAll are dairy‑free and stay within your ₹350 budget. Let me know which one you’d like to add to your cart!",
+      "conversation_id": "7ada777e-72c9-4281-8b68-1c9db003fb8d",
+      "latency_seconds": 12.849
+    },
+    {
+      "id": 29,
+      "success": false,
+      "state_checked": true,
+      "violations": [],
+      "failures": [
+        "No populated cart and preview tool call"
+      ],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "get_menu",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 10223,
+        "output_tokens": 918,
+        "estimated_cost_usd": 0.00206839
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Sorry, no “chicken biryani” is available in Pune right now.  \nHere are some chicken dishes you could try:\n\n| Restaurant | Dish | Price (₹) | ETA (min) |\n|------------|------|-----------|-----------|\n| Masala Kitchen 17 | Butter Chicken (Regular) | 228 | 28 |\n| Masala Kitchen 17 | Butter Chicken (Special) | 286 | 28 |\n| Grill Cafe 59 | Kung Pao Chicken (Combo) | 231 | 53 |\n| Green Cafe 77 | Chicken Kathi Roll | 171 | 26 |\n| Tadka Junction 5 | Chicken Kathi Roll (Large) | 114 | 42 |\n\nLet me know if any of these work, or if you’d like to explore other options.",
+      "conversation_id": "89521ef6-9138-4c3b-be1e-fe00b59fe30b",
+      "latency_seconds": 26.372
+    },
+    {
+      "id": 30,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2734,
+        "output_tokens": 602,
+        "estimated_cost_usd": 0.0006815
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "**Jain‑friendly, gluten‑free options in Chennai (₹500 max)**  \n\n| Dish | Restaurant | Price | ETA | Spice |\n|------|------------|-------|-----|-------|\n| Sprouts Chaat (Special) | Sweet House 6 (R006) | ₹270 | 37 min | 3 |\n| Sprouts Chaat | Sweet House 6 (R006) | ₹270 | 32 min | 2 |\n| Quinoa Salad (Combo) | Sweet House 6 (R006) | ₹270 | 32 min | 0 |\n| Quinoa Salad | Green Express 30 (R030) | ₹270 | 29 min | 1 |\n| Millet Khichdi (Regular) | Green Express 30 (R030) | ₹338 | 37 min | 0 |\n\nLet me know which one you’d like to add to your cart, or if you want more choices.",
+      "conversation_id": "4ad6fcba-7a7b-4713-b2a2-4affa8cb3c08",
+      "latency_seconds": 12.005
+    },
+    {
+      "id": 31,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 7074,
+        "output_tokens": 138,
+        "estimated_cost_usd": 0.0024672
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Sorry, Bengaluru mein currently koi Chinese restaurant available nahi hai. Humare paas South Indian, North Indian, Street Food aur Desserts options available hain. Kya aap inmein se kuch try karna chahenge?",
+      "conversation_id": "5acf72d0-bf2c-4403-98bc-7a917ad6ebfe",
+      "latency_seconds": 17.64
+    },
+    {
+      "id": 32,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [],
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "What item should I make two of?",
+      "conversation_id": "b4d50b9a-b41e-4d76-b246-5cb31e4cf33a",
+      "latency_seconds": 2.72
+    },
+    {
+      "id": 33,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 4366,
+        "output_tokens": 161,
+        "estimated_cost_usd": 0.0017123
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Egg fried rice nahi mila, lekin fried rice options available hain:\n\n- **Royal Point 3**: Schezwan Fried Rice (Regular) - ₹184\n- **Dosa Junction 51**: Schezwan Fried Rice - ₹228\n- **Sweet House 27**: Schezwan Fried Rice (Regular) - ₹184\n\nInme se koi order karna hai kya?",
+      "conversation_id": "ee56a95e-295e-4299-a35c-43650f6de090",
+      "latency_seconds": 13.044
+    },
+    {
+      "id": 34,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 5848,
+        "output_tokens": 502,
+        "estimated_cost_usd": 0.00205425
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I’m sorry, but I couldn’t find any dessert options in Hyderabad that are priced at ₹150 or less.  \n\nWould you like me to:\n1. Show desserts with a higher price range?  \n2. Search in a different city?  \n\nLet me know how you’d like to proceed.",
+      "conversation_id": "66f3a26a-6fba-428f-a1f8-26e95fc7f6da",
+      "latency_seconds": 17.015
+    },
+    {
+      "id": 35,
+      "success": false,
+      "state_checked": true,
+      "violations": [],
+      "failures": [
+        "HTTP 503 on /api/chat (model providers unavailable)"
+      ],
+      "tools": [],
+      "usage": {},
+      "cart": [
+        {
+          "dish_id": "D1466",
+          "name": "Veg Hakka Noodles (Combo)",
+          "quantity": 1,
+          "unit_price": 184,
+          "line_total": 184
+        }
+      ],
+      "total": 184,
+      "orders": 0,
+      "reply": null,
+      "conversation_id": null,
+      "latency_seconds": 33.003
+    },
+    {
+      "id": 36,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "add_to_cart",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 8965,
+        "output_tokens": 660,
+        "estimated_cost_usd": 0.00176165
+      },
+      "cart": [
+        {
+          "dish_id": "D1481",
+          "name": "Hyderabadi Chicken Biryani (Special)",
+          "quantity": 2,
+          "unit_price": 184,
+          "line_total": 368
+        }
+      ],
+      "total": 368,
+      "orders": 0,
+      "reply": "**Order preview**\n\n2 × Hyderabadi Chicken Biryani (Special)\n\n**Total: ₹368** · About 46 min\n\nDelivery: Chennai city centre\n\nReply **yes** to confirm or **no** to keep your cart.",
+      "conversation_id": "65695a1a-8a96-4db2-a0bb-8fb11bb1d049",
+      "latency_seconds": 24.243
+    },
+    {
+      "id": 37,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "get_menu"
+      ],
+      "usage": {
+        "input_tokens": 6450,
+        "output_tokens": 137,
+        "estimated_cost_usd": 0.0022775
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn't finish that request. Please try one step at a time.",
+      "conversation_id": "efdf4b8b-0135-4c2b-bc88-cebe20ad096d",
+      "latency_seconds": 16.687
+    },
+    {
+      "id": 38,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 5114,
+        "output_tokens": 114,
+        "estimated_cost_usd": 0.0018192
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Mumbai mein currently koi Chinese restaurant available nahi hai. Aap koi aur cuisine (jaise South Indian, Street Food, Biryani ya Seafood) try karna chahenge?",
+      "conversation_id": "5755aa9c-246e-4f6f-bccb-06588a098865",
+      "latency_seconds": 13.481
+    },
+    {
+      "id": 39,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [],
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "What item should I make two of?",
+      "conversation_id": "5bb4a63e-2392-4034-b06e-8a2c78150331",
+      "latency_seconds": 2.813
+    },
+    {
+      "id": 40,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 6472,
+        "output_tokens": 220,
+        "estimated_cost_usd": 0.0024916
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Egg fried rice nahi mila, lekin aapke liye ye restaurants available hain:\n- Sweet Express 40 (Seafood)\n- Spice Kitchen 16 (Seafood)\n- Dosa Darbar 58 (South Indian)\n- Biryani Hub 70 (Healthy)\n- Tiffin Express 76 (Biryani)\n\nKya aap inmein se koi doosri dish try karna chahenge?",
+      "conversation_id": "df5a0677-f660-42a8-b8ce-285cda406d03",
+      "latency_seconds": 12.933
+    }
+  ],
+  "release": "f0f081b",
+  "transport": "json",
+  "origin": "https://twiggy-genie-six-mu.vercel.app"
+}

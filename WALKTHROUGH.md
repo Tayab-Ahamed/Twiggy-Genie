@@ -33,14 +33,18 @@ In a fresh demo session, ask: “Find paneer biryani in Pune. Do not add anythin
 - `commerce.py` + `guardrails.py`: shared order operations and policy checks.
 - `auth.py` + `models.py`: Argon2 passwords, hashed opaque tokens, sessions, and persisted state.
 - `scripts/eval.py`: runs the supplied 40 intents against the deployed app and scores authenticated cart/order state and tool traces.
-- `scripts/verify_mcp_client.py`: initializes the official SDK client, validates tool schemas, and checks the required R001/D0001 behavior live.
+- `scripts/verify_mcp_client.py --inspector`: checks the official SDK and a real MCP Inspector client, validates schemas, and checks R001/D0001 live.
 - `.github/workflows/ci.yml`: runs deterministic tests, frontend build, and a full-history secret scan on pushes and pull requests.
 
 ### 5. Be precise about evidence and limits
 
-The deterministic suite has 62 passing Python tests and 4 passing frontend formatting tests. Production login, streamed chat, tool trace, user isolation, confirmation replay, high-value checkout, cancellation and live status have been checked. CI repeats both test suites, the Vite build, and the secret scan.
+The deterministic suite has 74 passing Python tests and 4 passing frontend formatting tests. Production login, tool progress, user isolation, confirmation replay, high-value checkout, cancellation and multi-turn cart edits have been checked. Browser checks also showed automatic order-status messages and private order memory. CI repeats both test suites, the Vite build, and the full-history secret scan.
 
-The complete live run passed 31/40. Six recoverable cases then passed a targeted retest. Three fixtures expect biryani orders in cities with no biryani listings, so those expectations remain recorded as failures. This is a full-run score and a separate retest, with the details in LIVE_EVALUATION.md. Cost rates are unconfigured. Multi-turn cart replacement is incomplete. Signup does not send email or verify addresses, and there is no password reset flow.
+Use the exact latest numbers in LIVE_EVALUATION.md. Do not combine separate retests into a full-run score. Three supplied fixtures expect biryani in cities with no matching listings; keep these failures visible and explain why inventing a substitute would be wrong. Costs are paid-tier estimates from returned usage, rather than billing claims. Signup does not send or verify email and has no password reset flow.
+
+For the multi-turn demo, request one dosa, then say “make it two.” Show the new preview. Replace it with a named dish from the same restaurant, then remove it. None of these edits places an order. For order memory, ask “What is my usual? Show it only.” A newly created account should have no invented history.
+
+One useful failure to explain: the model used `operation=set` for a new cart line and received a not-in-cart error. Setting a positive quantity now creates a new line through the ordinary add guardrails; setting an existing line remains exact. Diet and allergen regression tests cover both paths. Another live check caught a parameter collision in the MCP wrapper, which direct service tests had missed. The regression test now calls the actual `/mcp` route.
 
 ## Questions to rehearse
 

@@ -14,6 +14,8 @@
 
 FastAPI serves the no-store HTML shell, API, and MCP endpoints as one Vercel deployment. Hashed Vite assets are copied into Vercel's `public/assets/` directory and served from its CDN, while the local FastAPI app serves `web/dist`. The MCP server uses the official MCPServer API and Streamable HTTP. There is no agent framework or background worker.
 
+`tool_schemas.py` declares the nested MCP response fields. Pydantic validates the service result before the SDK sends it; unexpected fields are rejected. The generated output schemas describe menu dishes, cart lines, confirmation details and order states rather than an unrestricted object.
+
 ## Data model
 
 - Restaurant has stable dataset ID, city, cuisine, coordinates, open state, hours, and menu relationship. Its description is never returned from REST/MCP tools and is not added to LLM context.
@@ -46,12 +48,12 @@ Unknown allergens fail closed with an explanation that the dish cannot be verifi
 - ETA is max dish prep minutes plus haversine distance to the restaurant divided by 20 km/h.
 - is_open is always enforced. Opening-hour checks run only when ENFORCE_HOURS=true; overnight ranges such as 18:00–02:00 are supported.
 - Status sequence is PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED. The simulator transitions at 1, 3, 8, and 15 minutes after placement. Cancellation is allowed only while PLACED or ACCEPTED.
-- Status is computed on read; there is no worker or cron dependency. SSE streams are finite and clients can reconnect.
+- Status is computed on read; there is no worker or cron dependency. SSE streams are finite and the browser reconnects automatically, deduplicates statuses and appends changes to chat.
 
 ## Trade-offs and limits
 
 - SQLite is used for local tests; production uses Neon Postgres. The atomic confirmation update is exercised in local tests and relies on normal Postgres row-update semantics in deployment.
-- The HTTPX OpenAI-compatible tool loop keeps the agent code short and readable. Provider keys stay in environment variables. Rate-limit responses are retried with exponential backoff; a provider error falls through to the configured second provider.
+- The HTTPX OpenAI-compatible tool loop is bounded to eight model rounds. Provider keys stay in environment variables. Rate-limit responses are retried with exponential backoff; a provider error falls through to the configured second provider. If a safe cart add succeeded before a later provider error, code can still request an MCP preview and wait for confirmation.
 - A preview ID proves a preview happened and is bound to the order state. A remote MCP client cannot prove a human typed yes; the web Genie can gate its own call in code.
 - Paid-tier equivalent cost uses per-model rates in `data/model_pricing.json`. Environment variables can override rates. Estimates exclude provider retries with no usage response and may differ from free-tier billing.
 - `scripts/eval.py` checks the 40 supplied requests against the deployed app. `scripts/smoke_live.py --genie-checkout` checks multi-turn edits and checkout confirmation. See LIVE_EVALUATION.md for results.

@@ -24,3 +24,9 @@ Only if all of the above is green: preference memory (G2), then Hinglish (bonus)
 - How does the agent decide to ask versus act?
 - Which eval failed, why, and what did you change?
 - What stops injected restaurant text? What happens if the LLM ignores its prompt?
+
+## Completion evidence
+
+Tasks 1–9 are implemented. Task 10 ran all 40 supplied intents against production; the final run passed 37, with all 40 persisted states checked and no safety violations. The remaining three expectations conflict with the supplied catalog and remain failures in the raw report. Task 11 fixes and regression tests are recorded in FAILURE_LOG.md. Task 12 documentation, browser checks and full-history secret scan are complete; the author still submits the external form.
+
+The live SDK and MCP Inspector checks both pass. The checkout smoke test checks multi-turn edits, isolation, confirmation reuse and both high-value confirmations. See LIVE_EVALUATION.md for exact release hashes, commands and evidence. Preference memory and live status into chat were checked in the browser; basic Hinglish requests also work. Voice and shared group carts were not added.

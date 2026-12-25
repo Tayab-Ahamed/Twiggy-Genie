@@ -25,7 +25,14 @@ async def main(origin, inspector=False):
             tools = (await client.list_tools()).tools
             assert len(tools) == 8
             assert all(tool.input_schema and tool.output_schema for tool in tools)
+            schemas = {tool.name: tool.output_schema for tool in tools}
+            assert "confirmation_id" in schemas["preview_order"]["properties"]
+            assert "status" in schemas["track_order"]["properties"]
+            assert schemas["get_menu"]["additionalProperties"] is False
             print("PASS official MCP SDK initialized and listed eight input/output schemas", flush=True)
+            search = await client.call_tool("search_restaurants", {"dish_query": "", "max_price": 300, "limit": 5})
+            assert not search.is_error and search.structured_content
+            print("PASS official SDK validated nested search response fields", flush=True)
             menu = await client.call_tool("get_menu", {"restaurant_id": "R001"})
             assert not menu.is_error
             assert "description" not in menu.structured_content["restaurant"]

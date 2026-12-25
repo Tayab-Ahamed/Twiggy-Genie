@@ -32,7 +32,7 @@ Open http://localhost:8000. Vercel needs DATABASE_URL, PUBLIC_URL, AI_PROVIDER, 
 
 ## Sign-in and test access
 
-The production demo account is `test-twiggy-20261224@example.com` with password `TwiggyDemo!2026-12-24`. It uses a vegetarian profile in Bengaluru and contains no personal data. You can also create a separate test login from the signup form; signup sets an HttpOnly session cookie and accepts a city and diet. Allergens and address can be updated from the authenticated profile API.
+The production demo account is `test-twiggy-20261224@example.com` with password `TwiggyDemo!2026-12-24`. It uses a vegetarian profile in Bengaluru and contains no personal data. You can also create a separate test login from the signup form. Signup sets an HttpOnly session cookie; the profile form edits address, city, diet, allergens and budget. Orders are simulated. Signup does not send email, verify email addresses or offer password reset.
 
 For an MCP test user, create a fresh eval token:
 
@@ -44,10 +44,13 @@ Use the returned token as Authorization: Bearer <token> in an MCP client pointed
 
 - Cookie signup, login, logout, profile editing, and fresh evaluation tokens: implemented.
 - Search and menu filters, user-owned cart and orders, preview, ETA, confirmation, cancellation, and time-derived tracking: implemented.
-- Eight typed MCP tools backed by the shared commerce layer: implemented.
+- Eight MCP tools with explicit, validated input/output contracts backed by the shared commerce layer: implemented. Nested output schemas reject unexpected fields, including descriptions.
 - Genie Gemini-first/Groq-fallback tool loop, MCP calls, chat allergy constraints, and code-enforced confirmation flow: implemented. Gemini and three Groq fallback keys are configured for production.
-- React sign-in, streamed chat, MCP tool trace, cart, recent orders, and finite SSE status stream: implemented.
-- Live smoke checks and a 40-intent evaluator use isolated accounts on the deployed app. The local evaluator can also read the database directly.
+- React sign-in, live MCP tool progress, streamed replies, cart and recent orders: implemented.
+- Order status changes appear automatically in chat over reconnecting finite SSE streams. No background worker is needed.
+- Preference memory uses only the signed-in user's three most recent non-cancelled orders. Current menu and safety checks still apply when ordering again.
+- Hinglish replies are supported for Hindi/Hinglish requests. Voice and shared group carts are outside this submission.
+- Live smoke checks and the 40-intent evaluator use isolated accounts on the deployed app. The evaluator checks persisted cart/order state through authenticated API reads.
 
 ## Tests and evaluation
 
@@ -58,13 +61,19 @@ Use the returned token as Authorization: Bearer <token> in an MCP client pointed
     .\.venv\Scripts\python.exe scripts\smoke_live.py https://twiggy-genie-six-mu.vercel.app --genie-checkout
     .\.venv\Scripts\python.exe scripts\eval.py https://twiggy-genie-six-mu.vercel.app --output live-eval.json
 
-The full live run passed **31/40**, averaging **2.25 tool calls** and **18.55 seconds** per case. Zero safety violations were found across the 36 states retrieved. All six recoverable failures passed a separate targeted retest, and three fixtures conflict with available catalog data. Provider usage was 154,601 input and 6,305 output tokens. Dollar cost remains unconfigured. The smoke script also places and cancels simulated orders with fresh accounts and checks the two confirmations required above ₹2,000. [Live evaluation results](LIVE_EVALUATION.md)
+The full live run on `74e64fc` passed **37/40**, averaging **2.45 tool calls** and **14.28 seconds** per case. **All 40 persisted states were checked, with zero safety violations and zero orders placed before confirmation.** Cases 5, 15 and 29 expect biryani that does not exist in the requested cities; Genie refused and left those carts empty. The supplied expectations remain unchanged.
+
+Reported usage was **221,373 input / 12,921 output tokens**, estimated at **$0.066510** using published paid-tier rates. This excludes provider retries without usage counts; actual free-tier billing may be zero. The deterministic suite passes **74 Python tests and 4 frontend tests**. [Evaluation details and earlier runs](LIVE_EVALUATION.md) · [Raw final results](evaluation/results.json).
 
 The official MCP SDK client can verify the live contract using a fresh token:
 
-    .\.venv\Scripts\python.exe scripts\verify_mcp_client.py https://twiggy-genie-six-mu.vercel.app
+    .\.venv\Scripts\python.exe scripts\verify_mcp_client.py https://twiggy-genie-six-mu.vercel.app --inspector
 
-The web profile form edits address, diet, allergens, city and budget. The `add_to_cart` MCP tool accepts `operation=add|set|remove|replace`. Replacements use `replace_dish_id` for the old item and roll back if the new dish is unsafe. REST and MCP search support rating, price, spice and ETA filters.
+This verifies both the official Python SDK and MCP Inspector CLI against the live URL. Inspector's `v1-latest` maintenance tag supports the installed Node 24.14 runtime. The script obtains a fresh token without printing it, lists all eight tool schemas, calls `get_menu`, and checks that D0001 can be added for a Pune user while its cross-city preview is refused.
+
+The evaluator defaults to the browser's SSE endpoint and reports incomplete/error streams as failures. Use `--transport json` to evaluate `/api/chat` instead. Connection retries apply only while establishing a connection; completed chat or checkout requests are never replayed automatically.
+
+The `add_to_cart` MCP tool accepts `operation=add|set|remove|replace`. `add` increments; `set` creates a safe new line or sets its exact quantity. Replacements use `replace_dish_id` for the old item and roll back if the new dish is unsafe. REST and MCP search support rating, price, spice and ETA filters. Cart edits invalidate existing confirmations. A request's explicit price limit is carried into later previews, including the Review order button.
 
 ## AI usage log
 

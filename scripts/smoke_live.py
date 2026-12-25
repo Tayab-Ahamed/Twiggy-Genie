@@ -30,7 +30,8 @@ def call(client, token, name, *, rejected=False, **arguments):
 
 
 def main(origin, genie_checkout=False):
-    with httpx.Client(base_url=origin, timeout=25, limits=httpx.Limits(max_keepalive_connections=0)) as client:
+    transport = httpx.HTTPTransport(retries=2, limits=httpx.Limits(max_keepalive_connections=0))
+    with httpx.Client(base_url=origin, timeout=httpx.Timeout(90, connect=30), transport=transport) as client:
         assert client.get("/health").raise_for_status().json()["ok"]
         html = client.get("/").raise_for_status().text
         assets = re.findall(r'(?:src|href)="(/assets/[^\"]+\.(?:css|js))"', html)
