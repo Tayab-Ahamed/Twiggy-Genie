@@ -18,7 +18,8 @@ async def main(origin, inspector=False):
         })
         response.raise_for_status()
         token = response.json()["token"]
-    async with httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}) as http:
+    async with httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=30,
+                                  limits=httpx2.Limits(max_keepalive_connections=0)) as http:
         transport = streamable_http_client(f"{origin}/mcp", http_client=http)
         async with Client(transport) as client:
             tools = (await client.list_tools()).tools
@@ -38,11 +39,11 @@ async def main(origin, inspector=False):
         executable = shutil.which("npx.cmd") or shutil.which("npx")
         if not executable:
             raise SystemExit("Install Node.js to run MCP Inspector.")
-        common = [executable, "--yes", "@modelcontextprotocol/inspector", "--cli", f"{origin}/mcp",
+        common = [executable, "--yes", "@modelcontextprotocol/inspector@v1-latest", "--cli", f"{origin}/mcp",
                   "--transport", "http", "--header", f"Authorization: Bearer {token}"]
         for arguments in (["--method", "tools/list"],
                           ["--method", "tools/call", "--tool-name", "get_menu", "--tool-arg", "restaurant_id=R001"]):
-            result = subprocess.run(common + arguments, capture_output=True, text=True, timeout=180)
+            result = subprocess.run(common + arguments, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
             if result.returncode:
                 raise SystemExit(f"MCP Inspector exited {result.returncode}; credentials and raw output suppressed.")
             expected = "search_restaurants" if arguments[1] == "tools/list" else "R001"

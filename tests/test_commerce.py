@@ -63,6 +63,17 @@ def test_mcp_cart_edits_preserve_cart_when_replacement_is_unsafe(client):
         assert view_cart(db, user)["restaurant_id"] is None
 
 
+def test_mcp_tool_wrapper_forwards_cart_operation(client):
+    token = client.post("/api/eval/token", json={"city": "Bengaluru", "diet": "veg"}).json()["token"]
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json, text/event-stream"}
+    for operation, quantity in [("add", 1), ("set", 2), ("remove", 0)]:
+        result = client.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": 1,
+            "method": "tools/call", "params": {"name": "add_to_cart", "arguments": {
+                "dish_id": "D0001", "quantity": quantity, "operation": operation}}}).json()["result"]
+        assert not result.get("isError"), result
+        assert len(result["structuredContent"]["items"]) == (0 if operation == "remove" else 1)
+
+
 def test_rest_search_filters_rating_price_and_spice(client):
     signed_in(client)
     response = client.get("/api/restaurants", params={"dish_query": "", "min_rating": 4,

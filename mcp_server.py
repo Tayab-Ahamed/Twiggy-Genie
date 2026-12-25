@@ -51,7 +51,7 @@ mcp = MCPServer(
 )
 
 
-def _call_as_user(operation, *args, write: bool = False, **kwargs):
+def _call_as_user(handler, *args, write: bool = False, **kwargs):
     token = get_access_token()
     with SessionLocal() as db:
         user = db.get(User, token.subject or "")
@@ -65,7 +65,7 @@ def _call_as_user(operation, *args, write: bool = False, **kwargs):
             # Session restrictions affect this request without changing the saved profile.
             set_committed_value(user, "allergens", json.dumps(combined))
         try:
-            result = operation(db, user, *args, **kwargs)
+            result = handler(db, user, *args, **kwargs)
             if write:
                 db.commit()
             return result
