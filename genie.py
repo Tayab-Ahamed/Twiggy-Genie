@@ -379,7 +379,10 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
         reply = (_record_preview(conversation, value) if value.get("confirmation_id")
                  else value.get("error", "I couldn't preview your cart."))
         messages = [{"role": "system", "content": SYSTEM}, *history, {"role": "assistant", "content": reply}]
-    conversation.messages = json.dumps(messages[1:][-30:], ensure_ascii=False)
+    transcript = [{"role": row["role"], "content": row["content"]} for row in history
+                  if row.get("role") in {"user", "assistant"} and row.get("content")]
+    transcript.append({"role": "assistant", "content": reply})
+    conversation.messages = json.dumps(transcript[-30:], ensure_ascii=False)
     db.commit()
     usage["estimated_cost_usd"] = round(usage["estimated_cost_usd"], 8)
     return {"conversation_id": conversation.id, "reply": reply, "tool_trace": trace, "usage": usage}
