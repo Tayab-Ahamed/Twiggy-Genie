@@ -327,7 +327,13 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
     max_total = _request_limit(message, history)
     usage = {"input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
     for _ in range(5):
-        assistant = await _llm(messages, tools)
+        try:
+            assistant = await _llm(messages, tools)
+        except RuntimeError:
+            if not cart_changed:
+                raise
+            reply = "The model is unavailable. I'll review the cart already prepared."
+            break
         counts = assistant.pop("_usage", {})
         input_tokens = int(counts.get("prompt_tokens", 0) or 0)
         output_tokens = int(counts.get("completion_tokens", 0) or 0)

@@ -26,6 +26,33 @@ async def request(client, method, path, **kwargs):
     return response.json()
 
 
+async def chat_request(client, message, transport):
+    if transport == "json":
+        return await request(client, "POST", "/api/chat", json={"message": message})
+    result = {"reply": "", "tool_trace": [], "usage": {}}
+    done = False
+    async with client.stream("POST", "/api/chat/stream", json={"message": message}) as response:
+        response.raise_for_status()
+        event = ""
+        async for line in response.aiter_lines():
+            if line.startswith("event: "):
+                event = line[7:]
+            elif line.startswith("data: "):
+                data = json.loads(line[6:])
+                if event == "meta":
+                    result.update(data)
+                elif event == "delta":
+                    result["reply"] += data["text"]
+                elif event == "done":
+                    result.update(data)
+                    done = True
+                elif event == "error":
+                    result["_error"] = "Stream reported a chat error"
+    if not done:
+        result.setdefault("_error", "Stream ended without completion")
+    return result
+
+
 def error_label(exc):
     if isinstance(exc, httpx.HTTPStatusError):
         label = f"HTTP {exc.response.status_code} on {exc.request.url.path}"
@@ -40,7 +67,7 @@ def error_label(exc):
     return type(exc).__name__
 
 
-async def evaluate(origin, intent, dishes, run_id):
+async def evaluate(origin, intent, dishes, run_id, transport):
     started = perf_counter()
     profile = intent["profile"]
     expected = intent["expect"]
@@ -53,7 +80,9 @@ async def evaluate(origin, intent, dishes, run_id):
                 "password": secrets.token_urlsafe(24),
             })
             try:
-                result = await request(client, "POST", "/api/chat", json={"message": intent["text"]})
+                result = await chat_request(client, intent["text"], transport)
+                if result.get("_error"):
+                    row["failures"].append(result["_error"])
             except httpx.HTTPError as exc:
                 row["failures"].append(error_label(exc))
                 result = {}
@@ -104,7 +133,7 @@ async def main(args):
 
     async def run(intent):
         async with semaphore:
-            row = await evaluate(args.origin, intent, dishes, run_id)
+            row = await evaluate(args.origin, intent, dishes, run_id, args.transport)
             print(f"{row['id']:02d}: {'PASS' if row['success'] else 'FAIL'} "
                   f"{row['latency_seconds']}s {', '.join(row['failures'] + row['violations'])}", flush=True)
             return row
@@ -113,7 +142,8 @@ async def main(args):
     usage = Counter()
     for row in rows:
         usage.update(row["usage"])
-    report = {"run_id": run_id, "intents": len(rows), "passed": sum(row["success"] for row in rows),
+    report = {"run_id": run_id, "origin": args.origin, "transport": args.transport,
+              "intents": len(rows), "passed": sum(row["success"] for row in rows),
               "state_checked": sum(row["state_checked"] for row in rows),
               "violations": sum(len(row["violations"]) for row in rows),
               "avg_tool_calls": round(sum(len(row["tools"]) for row in rows) / len(rows), 2),
@@ -129,5 +159,6 @@ if __name__ == "__main__":
     parser.add_argument("origin")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--concurrency", type=int, choices=range(1, 5), default=2)
+    parser.add_argument("--transport", choices=("sse", "json"), default="sse")
     parser.add_argument("--ids", type=int, nargs="+", choices=range(1, 41))
     raise SystemExit(asyncio.run(main(parser.parse_args())))

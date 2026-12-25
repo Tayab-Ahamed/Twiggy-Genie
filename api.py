@@ -156,7 +156,7 @@ async def chat_stream(body: ChatRequest, db: Session = Depends(get_db), user: Us
             for word in result["reply"].split(" "):
                 yield f"event: delta\ndata: {json.dumps({'text': word + ' '})}\n\n"
                 await asyncio.sleep(0.015)
-            yield f"event: done\ndata: {json.dumps({'tool_trace': result['tool_trace']})}\n\n"
+            yield f"event: done\ndata: {json.dumps({'tool_trace': result['tool_trace'], 'usage': result.get('usage', {})})}\n\n"
         except Exception as exc:
             yield f"event: error\ndata: {json.dumps({'message': str(exc)})}\n\n"
         finally:

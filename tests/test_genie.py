@@ -194,6 +194,36 @@ def test_request_budget_survives_quantity_followup():
     assert genie._request_limit("make it two", [{"role": "user", "content": "Lunch under 300"}]) == 300
 
 
+def test_provider_failure_after_add_still_previews_without_ordering(client, monkeypatch):
+    user_id = create_user(client)
+    calls = []
+    turns = 0
+
+    async def model(messages, tools):
+        nonlocal turns
+        turns += 1
+        if turns == 1:
+            return {"tool_calls": [{"id": "add", "function": {"name": "add_to_cart", "arguments": "{}"}}]}
+        raise RuntimeError("Provider unavailable")
+
+    async def fake_mcp(base_url, token, method, params=None):
+        if method == "tools/list":
+            return {"tools": []}
+        calls.append(params)
+        result = {"items": [{"quantity": 1, "name": "Dosa"}]}
+        if params["name"] == "preview_order":
+            result.update(confirmation_id="new-preview", total=270, eta_minutes=20, address="Bengaluru")
+        return {"structuredContent": result}
+
+    monkeypatch.setattr(genie, "_llm", model)
+    monkeypatch.setattr(genie, "_mcp_request", fake_mcp)
+    with SessionLocal() as db:
+        result = asyncio.run(genie.chat_turn(db, db.get(User, user_id), "Dosa under 300"))
+    assert calls[-1] == {"name": "preview_order", "arguments": {"max_total": 300}}
+    assert result["tool_trace"] == ["add_to_cart", "preview_order"]
+    assert "yes" in result["reply"]
+
+
 def test_order_management_does_not_ask_for_a_dish(client):
     user_id = create_user(client)
     with SessionLocal() as db:
