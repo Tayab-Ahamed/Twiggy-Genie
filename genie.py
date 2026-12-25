@@ -167,6 +167,8 @@ def _clarifying_question(db: Session, message: str, history: list[dict], user: U
         return "What item should I make two of?"
     if (has_prior_item or has_prior_context) and re.search(r"\b(make|change|set|swap|replace|remove|less spicy|clear)\b", text):
         return None
+    if re.search(r"\b(cancel|track|status|where|when)\b", text) and re.search(r"\b(order|delivery)\b", text):
+        return None
     budget = re.search(r"(?:₹|\brs\.?\s*\d|\bunder\s+\d|\bbelow\s+\d|\bless than\s+\d|\bbudget\s+\d)", text)
     meal = re.search(r"\b(breakfast|brunch|lunch|dinner|snack|dessert|meal)\b", text)
     if budget or meal or re.search(r"\b(usual|again|last order)\b", text):
@@ -315,6 +317,7 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
     messages[0]["content"] += ("\nFor edits, use add_to_cart operation=set for an exact quantity, remove to delete, "
         "or replace with replace_dish_id identifying the old item. Find a safe replacement before replacing. "
         "For less spicy, use max_spice. Re-preview after any edit and wait for a new yes. "
+        "For order tracking or cancellation, use track_order or cancel_order directly when the order ID is given. "
         "For usual or order again, view_cart includes this user's recent_orders. Use only that evidence "
         "and re-check current menus and preferences. If there is no history ask what they'd like. "
         "Reply in Hinglish when the user uses Hinglish, retaining exact IDs, prices and confirmation rules.")

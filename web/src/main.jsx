@@ -429,7 +429,8 @@ function App() {
 
         <section className="orders-section" aria-labelledby="orders-title">
           <div className="side-heading order-heading"><h2 id="orders-title">Recent orders</h2></div>
-          {orders.length ? <div className="orders">{orders.slice(0, 3).map((order) => <button className="order-row" type="button" key={order.id} onClick={() => listenOrder(order.id)}>
+          {orders.length ? <div className="orders">{orders.slice(0, 3).map((order) => <button className="order-row" type="button" key={order.id} disabled={busy}
+            onClick={(event) => send(event, "Track order " + order.id)}>
             <span className={"status-dot " + order.status.toLowerCase()} aria-hidden="true" />
             <span className="order-copy"><b>{order.restaurant}</b><small>{order.status.replaceAll("_", " ")} · ₹{order.total}</small></span>
             <span className="order-arrow" aria-hidden="true">↗</span>

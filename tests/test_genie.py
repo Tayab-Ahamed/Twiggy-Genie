@@ -194,6 +194,14 @@ def test_request_budget_survives_quantity_followup():
     assert genie._request_limit("make it two", [{"role": "user", "content": "Lunch under 300"}]) == 300
 
 
+def test_order_management_does_not_ask_for_a_dish(client):
+    user_id = create_user(client)
+    with SessionLocal() as db:
+        user = db.get(User, user_id)
+        for message in ("Cancel order abc-123", "Track order abc-123", "Where is my order?", "When is my delivery?"):
+            assert genie._clarifying_question(db, message, [], user) is None
+
+
 def test_review_button_preserves_request_budget_and_clears_old_confirmation(client, monkeypatch):
     user_id = create_user(client)
     conversation_id = str(uuid.uuid4())
