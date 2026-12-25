@@ -99,7 +99,7 @@ def get_menu(restaurant_id: str) -> dict[str, Any]:
 @mcp.tool()
 def add_to_cart(dish_id: str, quantity: int = 1, operation: Literal["add", "set", "remove", "replace"] = "add",
                 replace_dish_id: str | None = None) -> dict[str, Any]:
-    """Edit the user's cart by dish ID. add increments, set sets the exact quantity,
+    """Edit the user's cart by dish ID. add increments, set creates or sets an exact positive quantity,
     remove deletes a line, replace atomically replaces replace_dish_id with dish_id.
     Call view_cart before editing an existing cart. Failed replacements preserve it.
     """

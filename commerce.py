@@ -157,6 +157,10 @@ def view_cart(db: Session, user: User) -> dict:
 
 def add_to_cart(db: Session, user: User, dish_id: str, quantity: int = 1,
                 operation: str = "add", replace_dish_id: str | None = None) -> dict:
+    if operation == "set" and quantity > 0:
+        existing = db.scalar(select(CartItem.id).where(CartItem.user_id == user.id, CartItem.dish_id == dish_id))
+        if existing is None:
+            operation = "add"  # Set an absent line through the same safety checks as any new add.
     if operation in {"set", "remove"}:
         return set_cart_quantity(db, user, dish_id, 0 if operation == "remove" else quantity)
     if operation == "replace":

@@ -66,12 +66,26 @@ def test_mcp_cart_edits_preserve_cart_when_replacement_is_unsafe(client):
 def test_mcp_tool_wrapper_forwards_cart_operation(client):
     token = client.post("/api/eval/token", json={"city": "Bengaluru", "diet": "veg"}).json()["token"]
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json, text/event-stream"}
-    for operation, quantity in [("add", 1), ("set", 2), ("remove", 0)]:
+    for operation, quantity in [("set", 1), ("add", 1), ("set", 2), ("remove", 0)]:
         result = client.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": 1,
             "method": "tools/call", "params": {"name": "add_to_cart", "arguments": {
                 "dish_id": "D0001", "quantity": quantity, "operation": operation}}}).json()["result"]
         assert not result.get("isError"), result
         assert len(result["structuredContent"]["items"]) == (0 if operation == "remove" else 1)
+
+
+def test_set_missing_cart_line_still_enforces_diet_and_allergens(client):
+    from commerce import add_to_cart, CommerceError
+    from db import SessionLocal
+    from models import User
+
+    signed_in(client, city="Bengaluru", allergens=["nuts"])
+    user_id = client.get("/api/auth/profile").json()["user"]["id"]
+    with SessionLocal() as db:
+        user = db.get(User, user_id)
+        for dish_id in ("D0002", "D0003"):
+            with pytest.raises(CommerceError):
+                add_to_cart(db, user, dish_id, operation="set")
 
 
 def test_rest_search_filters_rating_price_and_spice(client):
