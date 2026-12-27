@@ -40,7 +40,7 @@ In a fresh demo session, ask: “Find paneer biryani in Pune. Do not add anythin
 
 ### 5. Be precise about evidence and limits
 
-The current deterministic suite has 88 passing Python tests and 13 passing frontend tests. Production login, tool progress, user isolation, confirmation replay, high-value checkout, cancellation and multi-turn cart edits have been checked. The refined browser flow also passed exact menu selection, phone review, a separate second high-value confirmation, refusal of that confirmation, cart removal and inline cancellation. CI repeats the suites, Vite build and full-history secret scan.
+The current deterministic suite has 92 passing Python tests and 13 passing frontend tests. Production login, tool progress, user isolation, confirmation replay, high-value checkout, cancellation and multi-turn cart edits have been checked. The refined browser flow also passed exact menu selection, phone review, a separate second high-value confirmation, refusal of that confirmation, cart removal and inline cancellation. CI repeats the suites, Vite build and full-history secret scan.
 
 For the UI code, `main.jsx` coordinates requests, `auth-view.jsx` handles account forms, `order-panel.jsx` handles the saved order and preferences, and `ui.jsx` renders shared display components. `chat-stream.js` checks stream completion. `conversation_view` and `tool_event_view` in `api.py` provide explicit, private display data rather than exposing token or tool internals.
 

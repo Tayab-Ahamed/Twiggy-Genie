@@ -4,10 +4,12 @@ import uuid
 import asyncio
 import contextlib
 import re
+import logging
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, Query
 from fastapi.responses import StreamingResponse
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -31,6 +33,7 @@ from db import SessionLocal
 from models import AuthSession, Cart, Confirmation, Conversation, Order, User
 import commerce
 import genie
+from chat_execution import execute_chat
 
 
 router = APIRouter(prefix="/api")
@@ -179,16 +182,16 @@ def new_chat(db: Session = Depends(get_db), user: User = Depends(current_user)):
 
 @router.post("/chat")
 async def chat(body: ChatRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    user_id = user.id
+    await run_in_threadpool(db.close)
     try:
-        result = await genie.chat_turn(db, user, body.message, body.conversation_id)
-        snapshot = conversation_view(db, user, db.get(Conversation, result["conversation_id"]))
-        result["approval"] = snapshot["approval"]
-        result["order"] = snapshot["messages"][-1].get("order") if snapshot["messages"] else None
-        return result
+        return await execute_chat(user_id, body.message, body.conversation_id)
     except commerce.CommerceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except TimeoutError as exc:
+        raise HTTPException(status_code=503, detail="The request took too long. Check your saved cart before trying again.") from exc
 
 
 def tool_event_view(update: dict) -> dict:
@@ -205,9 +208,11 @@ def tool_event_view(update: dict) -> dict:
 
 @router.post("/chat/stream")
 async def chat_stream(body: ChatRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    user_id = user.id
+    await run_in_threadpool(db.close)
     async def events():
         queue = asyncio.Queue()
-        task = asyncio.create_task(genie.chat_turn(db, user, body.message, body.conversation_id, on_event=queue.put))
+        task = asyncio.create_task(execute_chat(user_id, body.message, body.conversation_id, on_event=queue.put_nowait))
         try:
             while not task.done() or not queue.empty():
                 try:
@@ -216,16 +221,17 @@ async def chat_stream(body: ChatRequest, db: Session = Depends(get_db), user: Us
                 except asyncio.TimeoutError:
                     yield ": waiting\n\n"
             result = await task
-            snapshot = conversation_view(db, user, db.get(Conversation, result["conversation_id"]))
-            approval = snapshot["approval"]
-            order = snapshot["messages"][-1].get("order") if snapshot["messages"] else None
+            approval = result["approval"]
+            order = result["order"]
             yield f"event: meta\ndata: {json.dumps({'conversation_id': result['conversation_id']})}\n\n"
             for word in result["reply"].split(" "):
                 yield f"event: delta\ndata: {json.dumps({'text': word + ' '})}\n\n"
                 await asyncio.sleep(0.015)
             yield f"event: done\ndata: {json.dumps({'tool_trace': result['tool_trace'], 'usage': result.get('usage', {}), 'approval': approval, 'order': order})}\n\n"
         except Exception as exc:
-            yield f"event: error\ndata: {json.dumps({'message': str(exc)})}\n\n"
+            logging.getLogger(__name__).warning("Chat stream failed: %s", type(exc).__name__)
+            message = str(exc) if isinstance(exc, (commerce.CommerceError, RuntimeError)) else "The request was interrupted. Check your saved conversation and cart before trying again."
+            yield f"event: error\ndata: {json.dumps({'message': message})}\n\n"
         finally:
             if not task.done():
                 task.cancel()
@@ -289,18 +295,24 @@ def cancel(order_id: str, db: Session = Depends(get_db), user: User = Depends(cu
     return result
 
 
+def _order_event_state(user_id: str, order_id: str):
+    with SessionLocal() as db:
+        return _commerce_call(commerce.track_order, db, db.get(User, user_id), order_id)
+
+
 @router.get("/orders/{order_id}/events")
 async def order_events(order_id: str, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    _commerce_call(commerce.track_order, db, user, order_id)
+    user_id = user.id
+    await run_in_threadpool(db.close)
+    await run_in_threadpool(_order_event_state, user_id, order_id)
     async def events():
         previous = None
         for _ in range(15):
             if await request.is_disconnected():
                 break
             try:
-                db.expire_all()
-                state = commerce.track_order(db, user, order_id)
-            except commerce.CommerceError:
+                state = await run_in_threadpool(_order_event_state, user_id, order_id)
+            except HTTPException:
                 break
             if state["status"] != previous:
                 previous = state["status"]

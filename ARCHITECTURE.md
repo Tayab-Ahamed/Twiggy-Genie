@@ -73,3 +73,9 @@ Unknown allergens fail closed with an explanation that the dish cannot be verifi
 ## Public walkthrough media
 
 The build copies the walkthrough player to `public/walkthrough.html` and its MP4, poster, captions and transcript to `public/media`. Vercel serves these static files without a database or model request. Local FastAPI exposes the same media and player. Native video controls support byte-range seeking; chapter links and selectable English captions provide alternate ways to follow the guide. See [video details](docs/VIDEO.md).
+
+## Streaming and database isolation
+
+A chat request releases its authentication session before starting a worker. The worker owns a fresh SQLAlchemy session and runs the existing async model/MCP loop; the HTTP loop only streams events. Progress crosses threads using `call_soon_threadsafe`, rather than sharing an asyncio queue across threads. Disconnect cancellation is forwarded to the worker task and its session closes on exit. A 75-second turn budget bounds provider/tool waiting; no mutation is replayed automatically.
+
+MCP token verification and status queries run in the thread pool. Each status read closes its database session before waiting for the next update. For Postgres, SQLAlchemy uses NullPool and Neon supplies server-side pooling. Driver connection timeout is ten seconds; TCP keepalive and a fifteen-second TCP user timeout bound broken sockets on the Linux host. This avoids retaining TCP sockets across frozen function instances. SQLite keeps its normal local configuration.

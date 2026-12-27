@@ -37,3 +37,6 @@ The final audit fixed expected checkout explanations, narrow-screen heading spac
 - [x] 18. Produce a setup and product walkthrough video from real app screens, verify the exported artifact, and add a working preview/link and chapters to README.md.
 
 The walkthrough release passes 88 Python and 13 frontend tests, including video byte-range playback. The hosted player provides captions, a transcript and chapter links; media is served independently of the database.
+
+- [x] 19. Isolate synchronous database work from HTTP streaming, cancel disconnected chat workers, bound Postgres connections and avoid frozen connection reuse. Verify heartbeat and cancellation regressions.
+- [ ] 20. Repeat the complete live regression, review desktop/phone ordering and video playback, and publish release-specific evidence.

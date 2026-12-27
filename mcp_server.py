@@ -8,6 +8,7 @@ from typing import Literal
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.auth.middleware.auth_context import get_access_token
@@ -27,6 +28,9 @@ import models  # Register all tables before create_all.
 
 class Verifier(TokenVerifier):
     async def verify_token(self, token: str) -> AccessToken | None:
+        return await run_in_threadpool(self._verify, token)
+
+    def _verify(self, token: str) -> AccessToken | None:
         with SessionLocal() as db:
             record = user_for_api_token(db, token)
             if record is None:

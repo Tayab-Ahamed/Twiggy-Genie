@@ -19,3 +19,9 @@ Earlier production checks also caught concurrent cold starts trying to create Po
 Model availability and local connection failures remain visible in evaluation results. Genie can recover a preview after a successful safe cart add if a later provider call fails. It still waits for the customer's explicit confirmation; recovery never places an order.
 
 The UI review caught automatic layout changes being mistaken for the user scrolling away. A large confirmation card could appear below the visible area, and an empty conversation could start scrolled halfway down its welcome content. Scroll intent now comes from wheel, touch or scrollbar interaction; empty conversations start at the top. The second high-value confirmation also uses a compact total-focused layout. The hosted phone check showed its full warning and controls, and declining it left the order unplaced.
+
+## A slow database call stopped streaming heartbeats
+
+A controlled regression inserted a blocking driver-like wait into a chat turn. On the old implementation, no heartbeat reached the consumer until that work completed. The HTTP event loop was running synchronous SQLAlchemy operations; the async MCP verifier also performed synchronous database work.
+
+Chat now runs in a worker with its own database session. The HTTP loop remains free to send progress and heartbeats. MCP authentication and order-status reads also leave the HTTP loop free. Postgres connections are fresh per session rather than retained across serverless freezes, with connection and broken-socket limits. A disconnect test confirms worker cancellation before a later tool can run. Unexpected driver diagnostics are excluded from stream errors. The original hosted timeout reports remain as historical evidence; this regression establishes a concrete application defect without proving that every historical network failure had the same cause.
