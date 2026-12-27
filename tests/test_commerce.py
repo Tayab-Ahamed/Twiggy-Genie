@@ -88,6 +88,42 @@ def test_set_missing_cart_line_still_enforces_diet_and_allergens(client):
                 add_to_cart(db, user, dish_id, operation="set")
 
 
+@pytest.mark.parametrize("city,dish_id,max_total,reason", [
+    ("Bengaluru", "D0001", 300, "Cart total ₹343 exceeds your ₹300 limit."),
+    ("Pune", "D0001", None, "Bengaluru"),
+    ("Bengaluru", None, None, "Your cart is empty."),
+])
+def test_mcp_checkout_refusals_explain_the_customer_action(client, city, dish_id, max_total, reason):
+    token = client.post("/api/eval/token", json={"city": city, "diet": "veg"}).json()["token"]
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json, text/event-stream"}
+
+    def call(name, arguments):
+        return client.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": 1,
+            "method": "tools/call", "params": {"name": name, "arguments": arguments}}).json()["result"]
+
+    if dish_id:
+        assert not call("add_to_cart", {"dish_id": dish_id}).get("isError")
+    refused = call("preview_order", {"max_total": max_total})
+    assert refused["isError"] and reason in str(refused["content"])
+    assert "confirmation_id" not in str(refused)
+    assert not call("view_cart", {}).get("isError")
+
+
+def test_mcp_unexpected_exceptions_still_hide_internal_details(client, monkeypatch):
+    import commerce
+
+    def broken_cart(*args, **kwargs):
+        raise RuntimeError("private database diagnostic")
+
+    monkeypatch.setattr(commerce, "view_cart", broken_cart)
+    token = client.post("/api/eval/token", json={"city": "Bengaluru"}).json()["token"]
+    result = client.post("/mcp", headers={"Authorization": f"Bearer {token}",
+        "Accept": "application/json, text/event-stream"}, json={"jsonrpc": "2.0", "id": 1,
+        "method": "tools/call", "params": {"name": "view_cart", "arguments": {}}}).json()["result"]
+    assert result["isError"]
+    assert "private database diagnostic" not in str(result)
+
+
 def test_rest_search_filters_rating_price_and_spice(client):
     signed_in(client)
     response = client.get("/api/restaurants", params={"dish_query": "", "min_rating": 4,

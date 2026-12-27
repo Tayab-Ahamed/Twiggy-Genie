@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.provider import AccessToken, TokenVerifier
 from mcp.server.auth.settings import AuthSettings
@@ -71,7 +72,9 @@ def _call_as_user(handler, *args, write: bool = False, **kwargs):
             return result
         except commerce.CommerceError as exc:
             db.rollback()
-            raise ValueError(str(exc)) from exc
+            # Only deliberate, customer-safe refusals cross the SDK error boundary.
+            # Unexpected exceptions retain the SDK's masked error response.
+            raise ToolError(str(exc)) from exc
 
 
 @mcp.tool()

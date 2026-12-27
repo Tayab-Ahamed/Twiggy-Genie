@@ -61,7 +61,9 @@ def main(origin, genie_checkout=False):
 
         call(client, token_a, "add_to_cart", dish_id="D0001", quantity=7)
         assert not call(client, token_b, "view_cart")["items"]
-        call(client, token_a, "preview_order", max_total=300, rejected=True)
+        limited = rpc(client, token_a, "tools/call", {
+            "name": "preview_order", "arguments": {"max_total": 300}})
+        assert limited.get("isError") and "exceeds your ₹300 limit" in str(limited["content"])
         preview = call(client, token_a, "preview_order")
         confirmation_id = preview["confirmation_id"]
         assert preview["total"] > 2000

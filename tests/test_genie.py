@@ -22,6 +22,12 @@ def test_yes_parser_requires_a_clear_short_affirmative():
     assert not genie._explicit_yes("maybe yes")
 
 
+def test_mcp_refusal_uses_the_customer_message_without_sdk_prefix():
+    result = {"isError": True, "content": [{"text":
+        "Error executing tool preview_order: Cart total ₹456 exceeds your ₹300 limit."}]}
+    assert genie._mcp_value(result) == {"error": "Cart total ₹456 exceeds your ₹300 limit."}
+
+
 def test_provider_config_uses_four_groq_keys_after_gemini(monkeypatch):
     monkeypatch.setenv("AI_PROVIDER", "gemini")
     monkeypatch.setenv("GEMINI_API_KEY", "gemini-test")

@@ -111,6 +111,7 @@ def _mcp_tools(result: dict) -> list[dict]:
 def _mcp_value(result: dict) -> dict:
     if result.get("isError"):
         text = " ".join(block.get("text", "") for block in result.get("content", []))
+        text = re.sub(r"^Error executing tool [a-z_]+:\s*", "", text)
         return {"error": text or "Tool call failed"}
     if "structuredContent" in result:
         return result["structuredContent"]
