@@ -37,7 +37,8 @@ async def chat_request(client, message, transport):
         async with client.stream("POST", "/api/chat/stream", json={"message": message}) as response:
             response.raise_for_status()
             trace.update(stage="reading_stream", headers_seconds=round(perf_counter() - started, 3),
-                         request_id=response.headers.get("x-vercel-id"))
+                         request_id=response.headers.get("x-vercel-id"),
+                         chat_reference=response.headers.get("x-chat-reference"))
             event = ""
             async for line in response.aiter_lines():
                 trace.setdefault("first_line_seconds", round(perf_counter() - started, 3))

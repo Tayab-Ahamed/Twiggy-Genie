@@ -210,7 +210,10 @@ def tool_event_view(update: dict) -> dict:
 async def chat_stream(body: ChatRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
     user_id = user.id
     await run_in_threadpool(db.close)
+    reference = uuid.uuid4().hex[:12]
+    log = logging.getLogger(__name__)
     async def events():
+        log.info("Chat stream %s started", reference)
         queue = asyncio.Queue()
         task = asyncio.create_task(execute_chat(user_id, body.message, body.conversation_id, on_event=queue.put_nowait))
         try:
@@ -221,6 +224,7 @@ async def chat_stream(body: ChatRequest, db: Session = Depends(get_db), user: Us
                 except asyncio.TimeoutError:
                     yield ": waiting\n\n"
             result = await task
+            log.info("Chat stream %s worker completed", reference)
             approval = result["approval"]
             order = result["order"]
             yield f"event: meta\ndata: {json.dumps({'conversation_id': result['conversation_id']})}\n\n"
@@ -228,16 +232,19 @@ async def chat_stream(body: ChatRequest, db: Session = Depends(get_db), user: Us
                 yield f"event: delta\ndata: {json.dumps({'text': word + ' '})}\n\n"
                 await asyncio.sleep(0.015)
             yield f"event: done\ndata: {json.dumps({'tool_trace': result['tool_trace'], 'usage': result.get('usage', {}), 'approval': approval, 'order': order})}\n\n"
+            log.info("Chat stream %s completion sent", reference)
         except Exception as exc:
             logging.getLogger(__name__).warning("Chat stream failed: %s", type(exc).__name__)
             message = str(exc) if isinstance(exc, (commerce.CommerceError, RuntimeError)) else "The request was interrupted. Check your saved conversation and cart before trying again."
             yield f"event: error\ndata: {json.dumps({'message': message})}\n\n"
         finally:
+            log.info("Chat stream %s closed; worker_done=%s", reference, task.done())
             if not task.done():
                 task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await task
-    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+    return StreamingResponse(events(), media_type="text/event-stream", headers={
+        "Cache-Control": "no-cache, no-store, no-transform", "X-Accel-Buffering": "no", "X-Chat-Reference": reference})
 
 
 @router.get("/restaurants/{restaurant_id}/menu")
