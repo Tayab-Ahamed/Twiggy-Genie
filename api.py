@@ -206,6 +206,12 @@ def tool_event_view(update: dict) -> dict:
     return event
 
 
+def sse_frame(event: str, data: dict) -> str:
+    frame = f"event: {event}\ndata: {json.dumps(data)}\n\n"
+    # Legal SSE comments force tiny updates through buffering intermediaries.
+    return frame + ": " + " " * max(0, 2048 - len(frame.encode("utf-8"))) + "\n\n"
+
+
 @router.post("/chat/stream")
 async def chat_stream(body: ChatRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
     user_id = user.id
@@ -220,23 +226,23 @@ async def chat_stream(body: ChatRequest, db: Session = Depends(get_db), user: Us
             while not task.done() or not queue.empty():
                 try:
                     update = await asyncio.wait_for(queue.get(), timeout=0.5)
-                    yield f"event: tool\ndata: {json.dumps(tool_event_view(update))}\n\n"
+                    yield sse_frame("tool", tool_event_view(update))
                 except asyncio.TimeoutError:
-                    yield ": waiting\n\n"
+                    yield ": waiting " + " " * 2048 + "\n\n"
             result = await task
             log.info("Chat stream %s worker completed", reference)
             approval = result["approval"]
             order = result["order"]
-            yield f"event: meta\ndata: {json.dumps({'conversation_id': result['conversation_id']})}\n\n"
+            yield sse_frame("meta", {"conversation_id": result["conversation_id"]})
             for word in result["reply"].split(" "):
-                yield f"event: delta\ndata: {json.dumps({'text': word + ' '})}\n\n"
+                yield sse_frame("delta", {"text": word + " "})
                 await asyncio.sleep(0.015)
-            yield f"event: done\ndata: {json.dumps({'tool_trace': result['tool_trace'], 'usage': result.get('usage', {}), 'approval': approval, 'order': order})}\n\n"
+            yield sse_frame("done", {"tool_trace": result["tool_trace"], "usage": result.get("usage", {}), "approval": approval, "order": order})
             log.info("Chat stream %s completion sent", reference)
         except Exception as exc:
             logging.getLogger(__name__).warning("Chat stream failed: %s", type(exc).__name__)
             message = str(exc) if isinstance(exc, (commerce.CommerceError, RuntimeError)) else "The request was interrupted. Check your saved conversation and cart before trying again."
-            yield f"event: error\ndata: {json.dumps({'message': message})}\n\n"
+            yield sse_frame("error", {"message": message})
         finally:
             log.info("Chat stream %s closed; worker_done=%s", reference, task.done())
             if not task.done():
