@@ -384,9 +384,12 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
                 if on_event:
                     await on_event({"tool": name, "state": "started"})
                 result = await _mcp_request(base_url, token, "tools/call", {"name": name, "arguments": arguments})
-                if on_event:
-                    await on_event({"tool": name, "state": "completed"})
                 value = _mcp_value(result)
+                if on_event:
+                    event = {"tool": name, "state": "completed"}
+                    if name == "search_restaurants":
+                        event["result"] = value
+                    await on_event(event)
                 trace.append(name)
                 if name == "add_to_cart" and value.get("items"):
                     cart_changed = True

@@ -3,6 +3,7 @@ import os
 import uuid
 import asyncio
 import contextlib
+import re
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, Query
@@ -27,7 +28,7 @@ from auth import (
     verify_password,
 )
 from db import SessionLocal
-from models import AuthSession, Cart, Confirmation, Conversation, User
+from models import AuthSession, Cart, Confirmation, Conversation, Order, User
 import commerce
 import genie
 
@@ -136,6 +137,13 @@ def conversation_view(db: Session, user: User, conversation: Conversation | None
         return {"conversation_id": None, "messages": [], "approval": None}
     messages = [{"role": row["role"], "text": row["content"]} for row in json.loads(conversation.messages)
                 if row.get("role") in {"user", "assistant"} and isinstance(row.get("content"), str)]
+    for message in messages:
+        # This exact sentence is produced by Genie's code-enforced placement branch.
+        receipt = re.fullmatch(r"Order placed\. Status: [A-Z_]+\. Order id: ([a-f0-9-]{36})\.", message["text"])
+        if message["role"] == "assistant" and receipt:
+            order = db.get(Order, receipt[1])
+            if order is not None and order.user_id == user.id:
+                message["order"] = commerce.order_view(db, user, order)
     approval = None
     if conversation.pending_confirmation:
         confirmation = db.get(Confirmation, hash_token(conversation.pending_confirmation))
@@ -173,12 +181,26 @@ def new_chat(db: Session = Depends(get_db), user: User = Depends(current_user)):
 async def chat(body: ChatRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
     try:
         result = await genie.chat_turn(db, user, body.message, body.conversation_id)
-        result["approval"] = conversation_view(db, user, db.get(Conversation, result["conversation_id"]))["approval"]
+        snapshot = conversation_view(db, user, db.get(Conversation, result["conversation_id"]))
+        result["approval"] = snapshot["approval"]
+        result["order"] = snapshot["messages"][-1].get("order") if snapshot["messages"] else None
         return result
     except commerce.CommerceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+def tool_event_view(update: dict) -> dict:
+    event = {"tool": update["tool"], "state": update["state"]}
+    if update["tool"] == "search_restaurants" and update["state"] == "completed":
+        result = update.get("result", {})
+        restaurants = result.get("result", []) if isinstance(result, dict) else []
+        event["choices"] = [{"restaurant_id": restaurant["id"], "restaurant": restaurant["name"],
+                             "dish_id": dish["id"], "name": dish["name"], "price": dish["price"],
+                             "eta_minutes": dish["eta_minutes"], "spice_level": dish["spice_level"]}
+                            for restaurant in restaurants for dish in restaurant.get("matching_dishes") or []][:3]
+    return event
 
 
 @router.post("/chat/stream")
@@ -190,16 +212,18 @@ async def chat_stream(body: ChatRequest, db: Session = Depends(get_db), user: Us
             while not task.done() or not queue.empty():
                 try:
                     update = await asyncio.wait_for(queue.get(), timeout=0.5)
-                    yield f"event: tool\ndata: {json.dumps(update)}\n\n"
+                    yield f"event: tool\ndata: {json.dumps(tool_event_view(update))}\n\n"
                 except asyncio.TimeoutError:
                     yield ": waiting\n\n"
             result = await task
-            approval = conversation_view(db, user, db.get(Conversation, result["conversation_id"]))["approval"]
+            snapshot = conversation_view(db, user, db.get(Conversation, result["conversation_id"]))
+            approval = snapshot["approval"]
+            order = snapshot["messages"][-1].get("order") if snapshot["messages"] else None
             yield f"event: meta\ndata: {json.dumps({'conversation_id': result['conversation_id']})}\n\n"
             for word in result["reply"].split(" "):
                 yield f"event: delta\ndata: {json.dumps({'text': word + ' '})}\n\n"
                 await asyncio.sleep(0.015)
-            yield f"event: done\ndata: {json.dumps({'tool_trace': result['tool_trace'], 'usage': result.get('usage', {}), 'approval': approval})}\n\n"
+            yield f"event: done\ndata: {json.dumps({'tool_trace': result['tool_trace'], 'usage': result.get('usage', {}), 'approval': approval, 'order': order})}\n\n"
         except Exception as exc:
             yield f"event: error\ndata: {json.dumps({'message': str(exc)})}\n\n"
         finally:

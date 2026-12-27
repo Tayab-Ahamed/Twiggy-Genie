@@ -63,3 +63,31 @@ def test_preference_change_requires_a_new_review(client):
     client.patch("/api/auth/profile", json={"allergens": ["dairy"]}).raise_for_status()
     assert client.get("/api/chat/latest").json()["approval"] is None
     assert client.post("/api/orders", json={"confirmation_id": preview["confirmation_id"]}).status_code == 400
+
+
+def test_restored_receipts_only_include_orders_owned_by_the_user(client):
+    conversation_id, preview = prepare_preview(client)
+    order = client.post("/api/orders", json={"confirmation_id": preview["confirmation_id"]}).json()
+    text = f"Order placed. Status: PLACED. Order id: {order['id']}."
+    with SessionLocal.begin() as db:
+        db.get(Conversation, conversation_id).messages = json.dumps([{"role": "assistant", "content": text}])
+    assert client.get("/api/chat/latest").json()["messages"][0]["order"]["id"] == order["id"]
+    other_user = signup(client)
+    with SessionLocal.begin() as db:
+        db.add(Conversation(id=str(uuid.uuid4()), user_id=other_user,
+                            messages=json.dumps([{"role": "assistant", "content": text}])))
+    assert "order" not in client.get("/api/chat/latest").json()["messages"][0]
+
+
+def test_stream_menu_choices_are_explicitly_whitelisted():
+    from api import tool_event_view
+
+    update = {"tool": "search_restaurants", "state": "completed", "result": {"result": [{
+        "id": "R001", "name": "A kitchen", "description": "untrusted", "matching_dishes": [{
+            "id": "D0001", "name": "Dosa", "price": 343, "eta_minutes": 36, "spice_level": 2,
+            "description": "untrusted"}]}]}}
+    event = tool_event_view(update)
+    assert len(event["choices"]) == 1 and event["choices"][0]["dish_id"] == "D0001"
+    assert "description" not in json.dumps(event) and "result" not in event
+    assert tool_event_view({"tool": "preview_order", "state": "completed", "result": {"confirmation_id": "private"}}) == {
+        "tool": "preview_order", "state": "completed"}

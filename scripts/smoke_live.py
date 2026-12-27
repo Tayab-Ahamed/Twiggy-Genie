@@ -79,14 +79,19 @@ def main(origin, genie_checkout=False):
             client.post("/api/cart/items", json={"dish_id": "D0001", "quantity": 7}).raise_for_status()
             preview = client.post("/api/chat", json={"message": "Preview my cart"}).raise_for_status().json()
             assert preview["tool_trace"] == ["preview_order"] and "2401" in preview["reply"]
+            assert preview["approval"]["total"] == 2401 and preview["approval"]["stage"] == "review"
+            assert "confirmation_id" not in preview["approval"]
             yes = {"conversation_id": preview["conversation_id"], "message": "yes"}
             first = client.post("/api/chat", json=yes).raise_for_status().json()
             assert first["tool_trace"] == [] and "2401" in first["reply"]
+            assert first["approval"]["stage"] == "high_value"
+            assert client.get("/api/chat/latest").raise_for_status().json()["approval"]["stage"] == "high_value"
             assert client.get("/api/orders").raise_for_status().json()["orders"] == []
             second = client.post("/api/chat", json=yes).raise_for_status().json()
             assert second["tool_trace"] == ["place_order"]
             orders = client.get("/api/orders").raise_for_status().json()["orders"]
             assert len(orders) == 1 and orders[0]["total"] == 2401
+            assert second["order"]["id"] == orders[0]["id"] and second["approval"] is None
             with client.stream("GET", f"/api/orders/{orders[0]['id']}/events") as stream:
                 stream.raise_for_status()
                 assert next(stream.iter_lines()) == "event: status"
