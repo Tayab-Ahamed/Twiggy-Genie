@@ -20,6 +20,8 @@ def create_user(client):
     ("get me a light jain lunch", True, True),
     ("show me light lunch options only", True, False),
     ("get me lunch but do not add anything yet", True, False),
+    ("get me lunch from a restaurant named Missing Place", True, False),
+    ("get me paneer biryani for lunch", True, False),
     ("get me a light jain lunch", False, False),
 ])
 def test_requested_choice_gets_one_followthrough_but_options_stay_untouched(
@@ -28,12 +30,13 @@ def test_requested_choice_gets_one_followthrough_but_options_stay_untouched(
     model_calls = 0
     used = []
 
-    async def model(messages, tools):
+    async def model(messages, tools, **kwargs):
         nonlocal model_calls
         model_calls += 1
         if model_calls == 1:
             return {"tool_calls": [{"id": "search", "function": {"name": "search_restaurants"}}]}
         if model_calls == 3:
+            assert kwargs == {"required_tool": "add_to_cart"}
             assert "explicitly asked you to choose" in messages[-1]["content"]
             return {"tool_calls": [{"id": "add", "function": {
                 "name": "add_to_cart", "arguments": '{"dish_id":"D0001"}'}}]}
@@ -63,6 +66,29 @@ def test_requested_choice_gets_one_followthrough_but_options_stay_untouched(
         assert "Reply **yes**" in result["reply"]
     else:
         assert model_calls == 2
+
+
+def test_required_choice_rejects_prose_without_the_requested_tool(monkeypatch):
+    import httpx
+    original_client = httpx.AsyncClient
+    seen = []
+
+    async def respond(request):
+        payload = json.loads(request.content)
+        assert payload["tool_choice"] == {"type": "function", "function": {"name": "add_to_cart"}}
+        seen.append(payload["model"])
+        message = ({"content": "I'll add it."} if payload["model"] == "first" else
+                   {"tool_calls": [{"id": "add", "function": {"name": "add_to_cart", "arguments": "{}"}}]})
+        return httpx.Response(200, json={"choices": [{"message": message}]})
+
+    monkeypatch.setattr(genie, "_provider_config", lambda: [
+        ("groq-1", "fake-key", "first", "https://model.example.test"),
+        ("groq-2", "fake-key", "second", "https://model.example.test"),
+    ])
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: original_client(transport=httpx.MockTransport(respond), **kwargs))
+    result = asyncio.run(genie._llm([], [], required_tool="add_to_cart"))
+    assert result["tool_calls"][0]["function"]["name"] == "add_to_cart"
+    assert seen == ["first", "second"]
 
 
 def test_yes_parser_requires_a_clear_short_affirmative():

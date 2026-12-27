@@ -62,7 +62,7 @@ def _provider_config() -> list[tuple[str, str, str, str]]:
     return providers
 
 
-async def _llm(messages: list[dict], tools: list[dict]) -> dict:
+async def _llm(messages: list[dict], tools: list[dict], *, required_tool: str | None = None) -> dict:
     providers = _provider_config()
     if not providers:
         raise RuntimeError("Configure GEMINI_API_KEY or GROQ_API_KEY_1 through GROQ_API_KEY_4 to enable Genie.")
@@ -74,6 +74,8 @@ async def _llm(messages: list[dict], tools: list[dict]) -> dict:
         for name, key, model, url in providers:
             provider = name.split("-", 1)[0]
             payload = {"model": model, "messages": messages, "tools": tools, "tool_choice": "auto"}
+            if required_tool:
+                payload["tool_choice"] = {"type": "function", "function": {"name": required_tool}}
             if model in {"gemini-2.5-flash", "gemini-2.5-flash-lite"}:
                 payload["reasoning_effort"] = "none"
             if model.startswith("openai/gpt-oss-"):
@@ -93,6 +95,9 @@ async def _llm(messages: list[dict], tools: list[dict]) -> dict:
                         continue
                     response.raise_for_status()
                     result = response.json()["choices"][0]["message"]
+                    if required_tool and not any(call.get("function", {}).get("name") == required_tool
+                                                 for call in result.get("tool_calls") or []):
+                        raise ValueError("The provider omitted the required tool call")
                     result["_provider"] = name
                     result["_model"] = model
                     result["_usage"] = response.json().get("usage", {})
@@ -380,13 +385,16 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
     max_total = _request_limit(message, history)
     choosing_requested = bool(re.search(r"\b(?:get me|pick for me|choose for me|order me|order a|order some)\b", message, re.I))
     choosing_requested = choosing_requested and not re.search(
-        r"\b(?:show|options|only|don't|do not|not yet)\b", message, re.I)
-    matching_choices = False
+        r"\b(?:show|options|only|don't|do not|not yet|from|at)\b", message, re.I)
+    matching_choices = set()
     choice_reminded = False
+    required_tool = None
     usage = {"input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
     for _ in range(MAX_TOOL_ROUNDS):
         try:
-            assistant = await _llm(messages, tools)
+            assistant = (await _llm(messages, tools, required_tool=required_tool)
+                         if required_tool else await _llm(messages, tools))
+            required_tool = None
         except RuntimeError:
             if not cart_changed:
                 raise
@@ -406,7 +414,8 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
         calls = assistant.get("tool_calls") or []
         messages.append({"role": "assistant", "content": assistant.get("content"), "tool_calls": calls} if calls else {"role": "assistant", "content": assistant.get("content", "")})
         if not calls:
-            if choosing_requested and matching_choices and not cart_changed and not choice_reminded:
+            eligible_choices = matching_choices.intersection(requested_ids) if requested_ids else matching_choices
+            if choosing_requested and eligible_choices and not cart_changed and not choice_reminded:
                 # One bounded follow-through attempt, using only verified tool facts.
                 # The model still chooses; commerce and the explicit yes gate still decide safety.
                 messages.append({"role": "system", "content":
@@ -415,6 +424,7 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
                     "Do not ask them to choose again. If no result satisfies the request, explain why "
                     "without adding a substitute. Never place an order."})
                 choice_reminded = True
+                required_tool = "add_to_cart"
                 continue
             reply = assistant.get("content") or "I couldn't complete that request. What would you like to order?"
             break
@@ -444,7 +454,8 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
                     await on_event(event)
                 trace.append(name)
                 if name == "search_restaurants":
-                    matching_choices = any(row.get("matching_dishes") for row in value.get("result", []))
+                    matching_choices = {dish["id"] for row in value.get("result", [])
+                                        for dish in row.get("matching_dishes") or []}
                 if name == "add_to_cart" and value.get("items"):
                     cart_changed = True
                 if name == "preview_order" and isinstance(value, dict) and value.get("confirmation_id"):

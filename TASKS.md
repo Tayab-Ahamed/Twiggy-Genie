@@ -29,14 +29,14 @@ Work on one item at a time. Preserve the contracts in SPEC.md, run the relevant 
 
 Current release-specific evidence is recorded in [docs/EVALUATION.md](docs/EVALUATION.md). Original fixture conflicts remain visible in raw results; separate retests are never added together into a synthetic pass rate. Preference memory and Hinglish support are implemented. Email delivery, voice and shared carts are future work.
 
-The final audit fixed expected checkout explanations, narrow-screen heading spacing and terminal stream handling. Runtime `368dab5` passes 86 Python tests, 8 frontend tests, build/secret checks and the live checkout/SDK/Inspector suite. The full SSE run is 35/40 with all states checked and zero safety violations: three catalog conflicts and two intermittent timeouts remain recorded. Investigating those timeouts is a follow-up reliability item, not a completed fix.
+The earlier `368dab5` audit fixed expected checkout explanations, narrow-screen heading spacing and terminal stream handling. Runtime `368dab5` passes 86 Python tests, 8 frontend tests, build/secret checks and the live checkout/SDK/Inspector suite. The full SSE run is 35/40 with all states checked and zero safety violations: three catalog conflicts and two intermittent timeouts remain recorded. Those results are retained as historical evidence; the later reliability tasks below supersede that release.
 
 ## Reliability and product walkthrough
 
-- [x] 17. Add safe request-stage diagnostics and bounded recovery for stalled REST/chat requests. Verify no automatic mutation replay; retain intermittent hosted transport failures as an unresolved infrastructure observation.
+- [x] 17. Add safe request-stage diagnostics and bounded recovery for stalled REST/chat requests. Verify no duplicate mutation execution; retain the original hosted transport failures as historical evidence.
 - [x] 18. Produce a setup and product walkthrough video from real app screens, verify the exported artifact, and add a working preview/link and chapters to README.md.
 
-The walkthrough release passes 88 Python and 13 frontend tests, including video byte-range playback. The hosted player provides captions, a transcript and chapter links; media is served independently of the database.
+The initial walkthrough release passed 88 Python and 13 frontend tests, including video byte-range playback. The hosted player provides captions, a transcript and chapter links; media is served independently of the database.
 
 - [x] 19. Isolate synchronous database work from HTTP streaming, cancel disconnected chat workers, bound Postgres connections and avoid frozen connection reuse. Verify heartbeat and cancellation regressions.
 - [ ] 20. Repeat the complete live regression, review desktop/phone ordering and video playback, and publish release-specific evidence.
@@ -47,3 +47,5 @@ The walkthrough release passes 88 Python and 13 frontend tests, including video 
 - [x] 23. Handle observed provider throttling with supported model fallbacks, bounded Retry-After handling and a provider choice retained within each turn. Test the model routing without bypassing commerce guards.
 
 - [x] 24. Correct a verified live response that stopped at suggestions after an explicit request to choose. Give the model one bounded follow-through attempt only when search has matching dishes; preserve options-only requests and the explicit order confirmation gate.
+
+- [x] 25. Require an actual cart tool call in that follow-through round and reject a provider response that contains only a promise. Do not force substitutes for named dishes or restaurants; retain the complete failed run and regression tests.
