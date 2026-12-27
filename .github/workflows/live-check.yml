@@ -2,9 +2,12 @@ name: Live release checks
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/live-check.yml']
+    inputs:
+      scope:
+        description: Full model evaluation or model-free checkout and recovery checks
+        type: choice
+        options: [full, checkout]
+        default: full
 
 permissions:
   contents: read
@@ -62,10 +65,10 @@ jobs:
       - name: Run all original catalog intents
         id: intents
         continue-on-error: true
-        if: always() && steps.ready.outcome == 'success'
+        if: always() && steps.ready.outcome == 'success' && inputs.scope != 'checkout'
         run: python scripts/eval.py "$ORIGIN" --concurrency 1 --output live-intents.json
       - name: Verify complete state and disclose fixture conflicts
-        if: always()
+        if: always() && inputs.scope != 'checkout'
         run: |
           python - <<'PY'
           import json, os

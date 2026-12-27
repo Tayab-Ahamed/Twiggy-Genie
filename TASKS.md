@@ -51,3 +51,5 @@ The initial walkthrough release passed 88 Python and 13 frontend tests, includin
 - [x] 25. Require an actual cart tool call in that follow-through round and reject a provider response that contains only a promise. Do not force substitutes for named dishes or restaurants; retain the complete failed run and regression tests.
 
 - [x] 26. Preserve an explicit replacement quantity and remove a single unambiguous cart item through MCP without a model call. Require the live checkout check to verify the replacement quantity, with provider-independent regressions.
+
+- [x] 27. Add a manual checkout/recovery scope to hosted verification so exact cart-edit fixes can be checked independently without spending another full model-evaluation quota. Preserve full evaluation as the default and keep its original gate.
