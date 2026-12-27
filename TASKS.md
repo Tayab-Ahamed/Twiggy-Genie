@@ -36,3 +36,5 @@ The live SDK and MCP Inspector checks both pass. The checkout smoke test checks 
 13. Restore the current user's conversation after refresh and expose safe, structured review state without bearer or confirmation tokens. Test isolation, expired/edited previews and high-value stages.
 14. Refine the existing visual system and full ordering path: sign-in feedback, mobile conversation/order navigation, cart editing, explicit confirmation controls, order details and recovery from interrupted streams. Preserve both Genie yes gates and shared commerce guards.
 15. Inspect desktop and mobile together, fix observed defects in one batch, run the relevant local/live checks, document the changes and push/deploy.
+
+Completed in `27bdfa8`, `03342ec` and `fe8bb5b`. Current checks: 80 Python tests, 7 frontend tests, build, secret scan, live checkout suite, official SDK, MCP Inspector and hosted desktop/phone journeys. The visual pass fixed scroll-follow behavior and tightened the second confirmation. Full-run evaluation evidence retains its original release attribution.

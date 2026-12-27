@@ -53,4 +53,12 @@ The final smoke suite passed authentication, assets, all eight injected-descript
 
 Browser checks covered desktop and 390-pixel mobile layouts, profile saving, visible tool progress and the public demo login. An order's ACCEPTED and OUT_FOR_DELIVERY transitions appeared in chat automatically. Asking for the account's usual returned its own previous dosa order without adding anything. A Hinglish options request returned priced choices and left the cart empty; the checked page had no console errors.
 
-The final deterministic suite passes **74 Python tests and 4 frontend tests**, with a successful Vite build and full-history secret scan. GitHub Actions repeats those checks. Email verification/reset, voice and shared group carts are outside this submission.
+## Customer experience refinement on `fe8bb5b`
+
+The current deterministic suite passes **80 Python tests and 7 frontend tests**, with a successful Vite build and full-history secret scan. The full 40-intent result above remains attached to `74e64fc`; it has not been relabelled as a new full run.
+
+The updated live smoke suite passed, including safe review metadata, restoring the second high-value stage and the owned order receipt after placement. SDK and MCP Inspector checks also passed with the current response schemas. [GitHub Actions passed](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/runs/52068640081).
+
+The hosted browser journey selected an actual MCP menu option, added that exact ₹286 dish, reviewed it, confirmed once, opened the order details and cancelled it. The status and saved item details updated correctly. A separate ₹2,401 review showed both confirmation stages on a 390-pixel viewport; choosing Keep editing left it unplaced, and the cart was then emptied. The demo was left in a fresh conversation with no pending review. No console errors were observed. Desktop and mobile layouts, password correction, saved preferences and conversation restoration were also checked.
+
+Email verification/reset, voice and shared group carts remain outside this submission.

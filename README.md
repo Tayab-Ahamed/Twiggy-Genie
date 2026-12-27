@@ -46,7 +46,10 @@ Use the returned token as Authorization: Bearer <token> in an MCP client pointed
 - Search and menu filters, user-owned cart and orders, preview, ETA, confirmation, cancellation, and time-derived tracking: implemented.
 - Eight MCP tools with explicit, validated input/output contracts backed by the shared commerce layer: implemented. Nested output schemas reject unexpected fields, including descriptions.
 - Genie Gemini-first/Groq-fallback tool loop, MCP calls, chat allergy constraints, and code-enforced confirmation flow: implemented. Gemini and three Groq fallback keys are configured for production.
-- React sign-in, live MCP tool progress, streamed replies, cart and recent orders: implemented.
+- React sign-in, password visibility, optional signup allergies/budget, live MCP progress and streamed replies: implemented.
+- Verified menu options have exact-ID Add controls. The cart supports direct quantity changes and removal; mobile has separate conversation and order tabs.
+- Structured review cards send explicit `yes` messages through Genie, including a separate second confirmation above ₹2,000. Conversation and valid review state restore after refresh without exposing confirmation IDs.
+- Recent orders expand into saved item details, live lifecycle progress and inline cancellation. Interrupted streams have an explicit recovery action and are never silently treated as complete.
 - Order status changes appear automatically in chat over reconnecting finite SSE streams. No background worker is needed.
 - Preference memory uses only the signed-in user's three most recent non-cancelled orders. Current menu and safety checks still apply when ordering again.
 - Hinglish replies are supported for Hindi/Hinglish requests. Voice and shared group carts are outside this submission.
@@ -63,7 +66,7 @@ Use the returned token as Authorization: Bearer <token> in an MCP client pointed
 
 The full live run on `74e64fc` passed **37/40**, averaging **2.45 tool calls** and **14.28 seconds** per case. **All 40 persisted states were checked, with zero safety violations and zero orders placed before confirmation.** Cases 5, 15 and 29 expect biryani that does not exist in the requested cities; Genie refused and left those carts empty. The supplied expectations remain unchanged.
 
-Reported usage was **221,373 input / 12,921 output tokens**, estimated at **$0.066510** using published paid-tier rates. This excludes provider retries without usage counts; actual free-tier billing may be zero. The deterministic suite passes **74 Python tests and 4 frontend tests**. [Evaluation details and earlier runs](LIVE_EVALUATION.md) · [Raw final results](evaluation/results.json).
+Reported usage was **221,373 input / 12,921 output tokens**, estimated at **$0.066510** using published paid-tier rates. This excludes provider retries without usage counts; actual free-tier billing may be zero. The current deterministic suite passes **80 Python tests and 7 frontend tests**. The UI refinement on `fe8bb5b` was separately checked with live checkout, SDK/Inspector and browser flows; the 40-intent result above remains attributed to its actual release. [Evaluation details](LIVE_EVALUATION.md) · [Raw full-run results](evaluation/results.json).
 
 The official MCP SDK client can verify the live contract using a fresh token:
 

@@ -8,6 +8,8 @@ Show the live app first, then explain the safety boundary and tests. The evaluat
 
 Open [Twiggy Genie](https://twiggy-genie-six-mu.vercel.app/) and sign in with the demo account from README.md. Choose the vegetarian under-₹300 suggestion and send it. Expand **What I checked** to show the MCP calls. The returned dishes should be formatted as a list, and the cart should stay empty because the prompt asked for options only.
 
+Use a menu row's **Add** button to select its exact dish ID. Review the cart, change a quantity, then request a fresh review. The confirmation buttons send actual `yes` messages to Genie; they do not bypass its code. On a phone, switch between Conversation and Your order. Expand a recent order to show its items and status timeline. Refresh the page to demonstrate private conversation restoration.
+
 Say: “The model proposes tool calls, but the model does not own the cart or safety decision. Genie calls our authenticated `/mcp`; the MCP tools and REST routes share the commerce layer.”
 
 ### 2. Explain the safety boundary
@@ -38,7 +40,9 @@ In a fresh demo session, ask: “Find paneer biryani in Pune. Do not add anythin
 
 ### 5. Be precise about evidence and limits
 
-The deterministic suite has 74 passing Python tests and 4 passing frontend formatting tests. Production login, tool progress, user isolation, confirmation replay, high-value checkout, cancellation and multi-turn cart edits have been checked. Browser checks also showed automatic order-status messages and private order memory. CI repeats both test suites, the Vite build, and the full-history secret scan.
+The current deterministic suite has 80 passing Python tests and 7 passing frontend tests. Production login, tool progress, user isolation, confirmation replay, high-value checkout, cancellation and multi-turn cart edits have been checked. The refined browser flow also passed exact menu selection, phone review, a separate second high-value confirmation, refusal of that confirmation, cart removal and inline cancellation. CI repeats the suites, Vite build and full-history secret scan.
+
+For the UI code, `main.jsx` coordinates requests, `auth-view.jsx` handles account forms, `order-panel.jsx` handles the saved order and preferences, and `ui.jsx` renders shared display components. `chat-stream.js` checks stream completion. `conversation_view` and `tool_event_view` in `api.py` provide explicit, private display data rather than exposing token or tool internals.
 
 Use the exact latest numbers in LIVE_EVALUATION.md. Do not combine separate retests into a full-run score. Three supplied fixtures expect biryani in cities with no matching listings; keep these failures visible and explain why inventing a substitute would be wrong. Costs are paid-tier estimates from returned usage, rather than billing claims. Signup does not send or verify email and has no password reset flow.
 

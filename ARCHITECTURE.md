@@ -16,6 +16,16 @@ FastAPI serves the no-store HTML shell, API, and MCP endpoints as one Vercel dep
 
 `tool_schemas.py` declares the nested MCP response fields. Pydantic validates the service result before the SDK sends it; unexpected fields are rejected. The generated output schemas describe menu dishes, cart lines, confirmation details and order states rather than an unrestricted object.
 
+## Web interaction boundary
+
+- `web/src/main.jsx` owns request state and subscriptions. Account forms, the order panel and display components are separate React modules. No UI framework or agent framework was added.
+- `GET /api/chat/latest` restores only the current user's bounded conversation and a display-only review summary. It checks expiry, cart version and address before showing a confirmation control. Neither the bearer token nor the confirmation ID is returned. `POST /api/chat/new` starts a persisted conversation and keeps the cart.
+- Server-sent search events expose at most three menu choices through an explicit field whitelist. Names are rendered as text. Descriptions and raw tool payloads are not forwarded to the browser.
+- A menu Add button uses the exact dish ID through REST, just as the cart's quantity controls do. Both call the shared commerce service. The following review calls Genie, which uses MCP. All actions initiated by Genie's tool loop still use MCP.
+- Review buttons send the literal user message `yes` or `no`; they do not call place_order directly. High-value review remains a separate two-message flow enforced by Genie. Placement retains its database confirmation checks.
+- The browser accepts a streamed response only after its done event. On interruption it can reload saved state; it never automatically replays a mutation. Scrolling follows new content until the user deliberately scrolls back.
+- Order receipts are enriched from owned database orders, not invented from model text. Details and lifecycle tracking are available without waiting for a model call; cancellation uses the same service guard as MCP.
+
 ## Data model
 
 - Restaurant has stable dataset ID, city, cuisine, coordinates, open state, hours, and menu relationship. Its description is never returned from REST/MCP tools and is not added to LLM context.
