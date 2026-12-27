@@ -1,12 +1,17 @@
-export async function api(path, options = {}) {
-  let response;
+export async function api(path, options = {}, timeoutMs = 20000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal;
+  let response, data;
   try {
     response = await fetch(path, { credentials: "same-origin", ...options,
-      headers: { "Content-Type": "application/json", ...options.headers } });
+      signal, headers: { "Content-Type": "application/json", ...options.headers } });
+    data = await response.json();
   } catch {
-    throw new Error("Connection lost. Check your internet connection and try again.");
-  }
-  const data = await response.json().catch(() => ({}));
+    throw new Error(controller.signal.aborted
+      ? "That request timed out. Reload the page to check what was saved before trying again."
+      : "The connection was interrupted. Reload the page to check what was saved.");
+  } finally { clearTimeout(timer); }
   if (!response.ok) {
     let detail = data.detail;
     if (Array.isArray(detail)) detail = detail.map((item) => item.msg).join(". ");

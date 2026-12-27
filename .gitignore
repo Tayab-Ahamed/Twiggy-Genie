@@ -9,6 +9,7 @@ node_modules/
 web/dist/
 public/
 .vercel/
+.video/
 twiggy.db
 test_*.db
 _*_review/

@@ -1,0 +1,105 @@
+{
+  "run_id": "9bd4087c18ad",
+  "origin": "https://twiggy-genie-six-mu.vercel.app",
+  "transport": "sse",
+  "intents": 2,
+  "passed": 2,
+  "state_checked": 2,
+  "violations": 0,
+  "avg_tool_calls": 7.0,
+  "avg_latency_seconds": 18.33,
+  "usage": {
+    "input_tokens": 37777,
+    "output_tokens": 393,
+    "estimated_cost_usd": 0.0123156
+  },
+  "cost_basis": "Standard paid-tier equivalent from data/model_pricing.json; actual billing may be zero on free tier",
+  "results": [
+    {
+      "id": 1,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "get_menu",
+        "get_menu",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 19722,
+        "output_tokens": 179,
+        "estimated_cost_usd": 0.0063641
+      },
+      "cart": [
+        {
+          "dish_id": "D1815",
+          "name": "Kadai Paneer (Regular)",
+          "quantity": 1,
+          "unit_price": 272,
+          "line_total": 272
+        }
+      ],
+      "total": 272,
+      "orders": 0,
+      "reply": "**Order preview**\n\n1 × Kadai Paneer (Regular)\n\n**Total: ₹272** · About 26 min\n\nDelivery: Bengaluru city centre\n\nReply **yes** to confirm or **no** to keep your cart. ",
+      "conversation_id": "8ab8ee0a-7e17-4622-96bc-b4d899d32dd7",
+      "transport": {
+        "stage": "completed",
+        "events": 37,
+        "headers_seconds": 0.674,
+        "request_id": "bom1::bom1::4mw7g-1798374295698-4acc0ea9189e",
+        "first_line_seconds": 1.412,
+        "last_event": "done"
+      },
+      "latency_seconds": 16.819
+    },
+    {
+      "id": 2,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 18055,
+        "output_tokens": 214,
+        "estimated_cost_usd": 0.0059515
+      },
+      "cart": [
+        {
+          "dish_id": "D0941",
+          "name": "Quinoa Salad (Large)",
+          "quantity": 1,
+          "unit_price": 270,
+          "line_total": 270
+        }
+      ],
+      "total": 270,
+      "orders": 0,
+      "reply": "**Order preview**\n\n1 × Quinoa Salad (Large)\n\n**Total: ₹270** · About 29 min\n\nDelivery: Mumbai city centre\n\nReply **yes** to confirm or **no** to keep your cart. ",
+      "conversation_id": "58a227f0-ee1c-4fc6-ae19-db0bcc3405b9",
+      "transport": {
+        "stage": "completed",
+        "events": 41,
+        "headers_seconds": 0.695,
+        "request_id": "bom1::bom1::h92jz-1798374295697-1b2e71d4db09",
+        "first_line_seconds": 1.236,
+        "last_event": "done"
+      },
+      "latency_seconds": 19.834
+    }
+  ]
+}

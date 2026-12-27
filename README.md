@@ -139,7 +139,7 @@ python scripts/verify_mcp_client.py https://twiggy-genie-six-mu.vercel.app --ins
 python scripts/eval.py https://twiggy-genie-six-mu.vercel.app --transport json --concurrency 2 --output live-eval.json
 ```
 
-The deterministic suite passes **86 Python tests and 8 frontend tests**. CI runs those suites, the frontend build and a tracked-file/full-history credential scan on pushes and pull requests. Live checks run separately because they consume model quota and create isolated accounts.
+The deterministic suite passes **87 Python tests and 13 frontend tests**. CI runs those suites, the frontend build and a tracked-file/full-history credential scan on pushes and pull requests. Live checks run separately because they consume model quota and create isolated accounts.
 
 Release-specific live results, raw reports, browser checks and known failures are documented in [docs/EVALUATION.md](docs/EVALUATION.md). The evaluator checks persisted cart/order state and actual tool traces, not just convincing reply text. Original expectations remain unchanged, including three requests for biryani absent from the requested cities. A partial result is never presented as a perfect pass.
 

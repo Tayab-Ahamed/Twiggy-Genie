@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readChatStream } from "./chat-stream.js";
+import { readChatStream, streamChat } from "./chat-stream.js";
 
 function response(text, chunkSize = 7) {
   const bytes = new TextEncoder().encode(text);
@@ -41,4 +41,26 @@ test("finishes at the completion event even when the connection stays open", { t
   await readChatStream(response, (name) => events.push(name));
   assert.deepEqual(events, ["done"]);
   assert.equal(cancelled, true);
+});
+
+test("a silent interrupted stream releases the reader without replaying it", { timeout: 1000 }, async () => {
+  let cancelled = false;
+  const response = new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode('event: delta\ndata: {"text":"Checking"}\n\n')); },
+    cancel() { cancelled = true; },
+  }));
+  const events = [];
+  await assert.rejects(readChatStream(response, (name) => events.push(name), { idleTimeoutMs: 10 }), /stopped arriving.*saved/);
+  assert.deepEqual(events, ["delta"]);
+  assert.equal(cancelled, true);
+});
+
+test("a chat that never receives headers times out without sending twice", { timeout: 1000 }, async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", (_path, options) => {
+    calls += 1;
+    return new Promise((_resolve, reject) => options.signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError"))));
+  });
+  await assert.rejects(streamChat({ message: "yes" }, () => {}, { connectionTimeoutMs: 10 }), /saved conversation/);
+  assert.equal(calls, 1);
 });

@@ -24,6 +24,7 @@ FastAPI serves the no-store HTML shell, API, and MCP endpoints as one Vercel dep
 - A menu Add button uses the exact dish ID through REST, just as the cart's quantity controls do. Both call the shared commerce service. The following review calls Genie, which uses MCP. All actions initiated by Genie's tool loop still use MCP.
 - Review buttons send the literal user message `yes` or `no`; they do not call place_order directly. High-value review remains a separate two-message flow enforced by Genie. Placement retains its database confirmation checks.
 - The browser accepts a streamed response only after its done event and closes the reader immediately rather than waiting for HTTP closure. On interruption it can reload saved state; it never automatically replays a mutation. Scrolling follows new content until the user deliberately scrolls back.
+- REST requests have a 20-second deadline through body parsing. Chat has separate 20-second connection and idle deadlines; heartbeat bytes reset the idle deadline. A lost or unreadable response releases busy controls and directs the customer to inspect saved state before repeating an action.
 - Order receipts are enriched from owned database orders, not invented from model text. Details and lifecycle tracking are available without waiting for a model call; cancellation uses the same service guard as MCP.
 
 ## Data model

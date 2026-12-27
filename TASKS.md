@@ -30,3 +30,8 @@ Work on one item at a time. Preserve the contracts in SPEC.md, run the relevant 
 Current release-specific evidence is recorded in [docs/EVALUATION.md](docs/EVALUATION.md). Original fixture conflicts remain visible in raw results; separate retests are never added together into a synthetic pass rate. Preference memory and Hinglish support are implemented. Email delivery, voice and shared carts are future work.
 
 The final audit fixed expected checkout explanations, narrow-screen heading spacing and terminal stream handling. Runtime `368dab5` passes 86 Python tests, 8 frontend tests, build/secret checks and the live checkout/SDK/Inspector suite. The full SSE run is 35/40 with all states checked and zero safety violations: three catalog conflicts and two intermittent timeouts remain recorded. Investigating those timeouts is a follow-up reliability item, not a completed fix.
+
+## Reliability and product walkthrough
+
+- [x] 17. Add safe request-stage diagnostics and bounded recovery for stalled REST/chat requests. Verify no automatic mutation replay; retain intermittent hosted transport failures as an unresolved infrastructure observation.
+- [ ] 18. Produce a setup and product walkthrough video from real app screens, verify the exported artifact, and add a working preview/link and chapters to README.md.

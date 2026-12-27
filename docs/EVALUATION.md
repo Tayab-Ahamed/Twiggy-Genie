@@ -20,14 +20,20 @@ Cases **5, 15 and 29** are the catalog conflicts described below. Cases **12 and
 
 ## Deterministic checks
 
-- **86 Python tests pass**, covering commerce, diet/allergens, ownership, confirmation expiry/reuse, explicit yes gates, conversation restoration and actual MCP routes.
-- **8 frontend tests pass**, including split UTF-8/CRLF streams, missing completion, server errors, safe message rendering and tables.
+- **87 Python tests pass**, covering commerce, diet/allergens, ownership, confirmation expiry/reuse, explicit yes gates, conversation restoration, transport diagnostics and actual MCP routes.
+- **13 frontend tests pass**, including split UTF-8/CRLF streams, missing completion, server errors, safe message rendering, bounded REST/chat waits and malformed responses.
 - Vite builds successfully. The tracked-file and full-Git-history credential scan passes.
 - [GitHub Actions for `3468397`](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/runs/52071247026), [the heading fix `fdc0380`](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/runs/52072078070) and [stream completion fix `368dab5`](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/runs/52073166365) passed.
 
 The checkout explanation regression was checked against the old behavior: all three real-MCP refusal tests failed with the former ValueError wrapper. Restoring the ToolError fix made the full suite pass. A separate test confirms that unexpected internal diagnostics remain masked.
 
 Both stream readers also passed a new regression: a valid completion event arrives but the HTTP connection remains open. The previous readers timed out in the tests. The fixed browser and evaluator finish at that terminal event and close their readers; missing completion still fails. This reproduces a client weakness, without proving that every hosted timeout had this cause.
+
+## Request-stage investigation
+
+The evaluator now records the Vercel request ID, header/first-line timing, event count and last event without credentials or query strings. A stream timeout retains this evidence and remains a failed case. A fresh [targeted run](../evaluation/history/transport-diagnostic.json) of cases 3, 9, 12 and 13 completed **4/4**; the separate [full instrumented run](../evaluation/history/reliability-run.json) remained **35/40** because cases 1 and 2 stalled instead. Both received headers and an initial heartbeat in under two seconds but no tool/reply event before the read timeout. A separate [HTTP/2 test](../evaluation/history/http2-diagnostic.json) completed cases 1 and 2; this comparison alone does not prove protocol causation.
+
+The browser now bounds ordinary REST requests and idle chat waits to 20 seconds. Healthy chat heartbeats keep long model requests alive. Requests are never automatically replayed. Malformed JSON also fails instead of being treated as an empty successful response. These changes address the reproducible stuck-busy behavior; the underlying intermittent hosted transport issue remains an observation rather than a claimed fix.
 
 ## Live checks
 

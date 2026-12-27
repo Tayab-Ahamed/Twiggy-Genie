@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import AuthView from "./auth-view.jsx";
 import OrderPanel from "./order-panel.jsx";
 import { api } from "./http.js";
-import { readChatStream } from "./chat-stream.js";
+import { streamChat } from "./chat-stream.js";
 import { ApprovalCard, Brand, Icon, MessageText, money, Notice, statuses, toolLabels } from "./ui.jsx";
 import "./style.css";
 
@@ -136,13 +136,7 @@ function App() {
     const responseId = crypto.randomUUID();
     setMessages((list) => list.concat([{ id: crypto.randomUUID(), role: "user", text }, { id: responseId, role: "assistant", text: "", trace: [] }]));
     try {
-      const response = await fetch("/api/chat/stream", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, conversation_id: conversation }) });
-      if (!response.ok) {
-        const err = new Error(response.status === 401 ? "Your session ended." : "The conversation could not be reached. Check your saved cart before trying again.");
-        err.status = response.status; throw err;
-      }
-      await readChatStream(response, (event, data) => {
+      await streamChat({ message: text, conversation_id: conversation }, (event, data) => {
         if (event === "meta") setConversation(data.conversation_id);
         if (event === "delta") setMessages((list) => list.map((item) => item.id === responseId ? { ...item, text: item.text + data.text } : item));
         if (event === "tool") {

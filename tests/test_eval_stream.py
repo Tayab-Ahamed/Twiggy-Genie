@@ -34,3 +34,25 @@ def test_evaluator_finishes_when_done_arrives_before_connection_close():
 
     result = asyncio.run(run())
     assert result["usage"]["input_tokens"] == 12 and "_error" not in result
+
+
+def test_evaluator_keeps_transport_evidence_when_a_stream_times_out():
+    class InterruptedStream(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b'event: meta\ndata: {"conversation_id":"saved-conversation"}\n\n'
+            raise httpx.ReadTimeout("private diagnostic", request=httpx.Request(
+                "POST", "https://example.test/api/chat/stream?private=value"))
+
+    async def run():
+        transport = httpx.MockTransport(lambda request: httpx.Response(
+            200, headers={"x-vercel-id": "test-request"}, stream=InterruptedStream()))
+        async with httpx.AsyncClient(base_url="https://example.test", transport=transport) as client:
+            return await chat_request(client, "Lunch", "sse")
+
+    result = asyncio.run(run())
+    assert result["_error"] == "ReadTimeout on /api/chat/stream"
+    assert result["conversation_id"] == "saved-conversation"
+    assert result["transport"]["stage"] == "reading_stream"
+    assert result["transport"]["request_id"] == "test-request"
+    assert result["transport"]["last_event"] == "meta"
+    assert "private" not in str(result)

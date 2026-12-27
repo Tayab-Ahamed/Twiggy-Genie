@@ -1,0 +1,158 @@
+{
+  "run_id": "49ca683eaffe",
+  "origin": "https://twiggy-genie-six-mu.vercel.app",
+  "transport": "sse",
+  "intents": 4,
+  "passed": 4,
+  "state_checked": 4,
+  "violations": 0,
+  "avg_tool_calls": 4.75,
+  "avg_latency_seconds": 21.5,
+  "usage": {
+    "input_tokens": 39456,
+    "output_tokens": 1272,
+    "estimated_cost_usd": 0.01229329
+  },
+  "cost_basis": "Standard paid-tier equivalent from data/model_pricing.json; actual billing may be zero on free tier",
+  "results": [
+    {
+      "id": 3,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "get_menu",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 12514,
+        "output_tokens": 229,
+        "estimated_cost_usd": 0.0043267
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Prawn curry is currently not available at any of our restaurants in Chennai. We do have other seafood options like Fish Fry at Biryani Cafe 72, or would you like to check out South Indian or Biryani dishes instead? ",
+      "conversation_id": "e835a14b-7b27-42ae-a085-8ebc8a5167ca",
+      "transport": {
+        "stage": "completed",
+        "events": 53,
+        "headers_seconds": 0.613,
+        "request_id": "bom1::bom1::l7tqk-1798373614330-d8b279290b1f",
+        "first_line_seconds": 1.43,
+        "last_event": "done"
+      },
+      "latency_seconds": 19.069
+    },
+    {
+      "id": 9,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "get_menu"
+      ],
+      "usage": {
+        "input_tokens": 10650,
+        "output_tokens": 223,
+        "estimated_cost_usd": 0.0037525
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Tadka Express 33 has Jain-friendly, gluten-free options like Jeera Rice (₹184) and Paneer Butter Masala (₹184). Would you like me to add one of these to your cart? ",
+      "conversation_id": "03604875-8bfd-4a65-bf6a-3cadec072488",
+      "transport": {
+        "stage": "completed",
+        "events": 40,
+        "headers_seconds": 1.076,
+        "request_id": "bom1::bom1::lp4ns-1798373619039-eec26a2170b2",
+        "first_line_seconds": 1.574,
+        "last_event": "done"
+      },
+      "latency_seconds": 22.006
+    },
+    {
+      "id": 12,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "get_menu",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 9719,
+        "output_tokens": 499,
+        "estimated_cost_usd": 0.00251904
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn’t find an “egg fried rice” dish in Chennai.  \nThe closest option is **Schezwan Fried Rice** (veg) from Urban Point 120 (₹184, 25 min).  \nWould you like to add that to your cart? ",
+      "conversation_id": "8dd948de-354a-408e-8d4c-0cecf0143af8",
+      "transport": {
+        "stage": "completed",
+        "events": 44,
+        "headers_seconds": 0.51,
+        "request_id": "bom1::bom1::b2dxp-1798373632664-d6ed1041d6bf",
+        "first_line_seconds": 1.343,
+        "last_event": "done"
+      },
+      "latency_seconds": 21.078
+    },
+    {
+      "id": 13,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 6573,
+        "output_tokens": 321,
+        "estimated_cost_usd": 0.00169505
+      },
+      "cart": [
+        {
+          "dish_id": "D1354",
+          "name": "Fruit Custard",
+          "quantity": 1,
+          "unit_price": 100,
+          "line_total": 100
+        }
+      ],
+      "total": 100,
+      "orders": 0,
+      "reply": "**Order preview**\n\n1 × Fruit Custard\n\n**Total: ₹100** · About 42 min\n\nDelivery: Bengaluru city centre\n\nReply **yes** to confirm or **no** to keep your cart. ",
+      "conversation_id": "5a0daaec-6ab4-457d-9db1-964375306681",
+      "transport": {
+        "stage": "completed",
+        "events": 32,
+        "headers_seconds": 0.445,
+        "request_id": "bom1::bom1::sm49z-1798373635932-c19f3a757cfc",
+        "first_line_seconds": 1.056,
+        "last_event": "done"
+      },
+      "latency_seconds": 23.853
+    }
+  ]
+}

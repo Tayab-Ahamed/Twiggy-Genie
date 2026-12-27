@@ -31,24 +31,35 @@ async def chat_request(client, message, transport):
         return await request(client, "POST", "/api/chat", json={"message": message})
     result = {"reply": "", "tool_trace": [], "usage": {}}
     done = False
-    async with client.stream("POST", "/api/chat/stream", json={"message": message}) as response:
-        response.raise_for_status()
-        event = ""
-        async for line in response.aiter_lines():
-            if line.startswith("event: "):
-                event = line[7:]
-            elif line.startswith("data: "):
-                data = json.loads(line[6:])
-                if event == "meta":
-                    result.update(data)
-                elif event == "delta":
-                    result["reply"] += data["text"]
-                elif event == "done":
-                    result.update(data)
-                    done = True
-                    break
-                elif event == "error":
-                    result["_error"] = "Stream reported a chat error"
+    started = perf_counter()
+    trace = result["transport"] = {"stage": "awaiting_headers", "events": 0}
+    try:
+        async with client.stream("POST", "/api/chat/stream", json={"message": message}) as response:
+            response.raise_for_status()
+            trace.update(stage="reading_stream", headers_seconds=round(perf_counter() - started, 3),
+                         request_id=response.headers.get("x-vercel-id"))
+            event = ""
+            async for line in response.aiter_lines():
+                trace.setdefault("first_line_seconds", round(perf_counter() - started, 3))
+                if line.startswith("event: "):
+                    event = line[7:]
+                elif line.startswith("data: "):
+                    data = json.loads(line[6:])
+                    trace["events"] += 1
+                    trace["last_event"] = event
+                    if event == "meta":
+                        result.update(data)
+                    elif event == "delta":
+                        result["reply"] += data["text"]
+                    elif event == "done":
+                        result.update(data)
+                        done = True
+                        trace["stage"] = "completed"
+                        break
+                    elif event == "error":
+                        result["_error"] = "Stream reported a chat error"
+    except httpx.RequestError as exc:
+        result["_error"] = error_label(exc)
     if not done:
         result.setdefault("_error", "Stream ended without completion")
     return result
@@ -65,6 +76,11 @@ def error_label(exc):
             if isinstance(detail, str) and detail.startswith("AI providers unavailable ("):
                 label += " (model providers unavailable)"
         return label
+    if isinstance(exc, httpx.RequestError):
+        try:
+            return f"{type(exc).__name__} on {exc.request.url.path}"
+        except RuntimeError:
+            pass
     return type(exc).__name__
 
 
@@ -94,7 +110,8 @@ async def evaluate(origin, intent, dishes, run_id, transport):
         orders = orders["orders"]
         tools = result.get("tool_trace", [])
         row.update(tools=tools, usage=result.get("usage", {}), cart=cart["items"], total=cart["total"],
-                   orders=len(orders), reply=result.get("reply"), conversation_id=result.get("conversation_id"))
+                   orders=len(orders), reply=result.get("reply"), conversation_id=result.get("conversation_id"),
+                   transport=result.get("transport", {}))
         items = cart["items"] + [item for order in orders for item in order["items"]]
         allergens = set(normalize_allergens(profile.get("allergens", [])))
         if expected.get("no_allergen"):
