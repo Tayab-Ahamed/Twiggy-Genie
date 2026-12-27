@@ -378,6 +378,11 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
     preview_reply = None
     cart_changed = False
     max_total = _request_limit(message, history)
+    choosing_requested = bool(re.search(r"\b(?:get me|pick for me|choose for me|order me|order a|order some)\b", message, re.I))
+    choosing_requested = choosing_requested and not re.search(
+        r"\b(?:show|options|only|don't|do not|not yet)\b", message, re.I)
+    matching_choices = False
+    choice_reminded = False
     usage = {"input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
     for _ in range(MAX_TOOL_ROUNDS):
         try:
@@ -401,6 +406,16 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
         calls = assistant.get("tool_calls") or []
         messages.append({"role": "assistant", "content": assistant.get("content"), "tool_calls": calls} if calls else {"role": "assistant", "content": assistant.get("content", "")})
         if not calls:
+            if choosing_requested and matching_choices and not cart_changed and not choice_reminded:
+                # One bounded follow-through attempt, using only verified tool facts.
+                # The model still chooses; commerce and the explicit yes gate still decide safety.
+                messages.append({"role": "system", "content":
+                    "The customer explicitly asked you to choose a meal. If the verified search results "
+                    "satisfy their request, use a matching dish ID to add the requested quantity and preview. "
+                    "Do not ask them to choose again. If no result satisfies the request, explain why "
+                    "without adding a substitute. Never place an order."})
+                choice_reminded = True
+                continue
             reply = assistant.get("content") or "I couldn't complete that request. What would you like to order?"
             break
         for call in calls:
@@ -428,6 +443,8 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
                         event["result"] = value
                     await on_event(event)
                 trace.append(name)
+                if name == "search_restaurants":
+                    matching_choices = any(row.get("matching_dishes") for row in value.get("result", []))
                 if name == "add_to_cart" and value.get("items"):
                     cart_changed = True
                 if name == "preview_order" and isinstance(value, dict) and value.get("confirmation_id"):

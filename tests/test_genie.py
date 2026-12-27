@@ -1,6 +1,7 @@
 import asyncio
 import json
 import uuid
+import pytest
 
 import genie
 from db import SessionLocal
@@ -13,6 +14,55 @@ def create_user(client):
         "city": "Bengaluru", "diet": "veg", "allergens": [], "budget": 500,
     })
     return response.json()["user"]["id"]
+
+
+@pytest.mark.parametrize("message,has_matches,should_add", [
+    ("get me a light jain lunch", True, True),
+    ("show me light lunch options only", True, False),
+    ("get me lunch but do not add anything yet", True, False),
+    ("get me a light jain lunch", False, False),
+])
+def test_requested_choice_gets_one_followthrough_but_options_stay_untouched(
+        client, monkeypatch, message, has_matches, should_add):
+    user_id = create_user(client)
+    model_calls = 0
+    used = []
+
+    async def model(messages, tools):
+        nonlocal model_calls
+        model_calls += 1
+        if model_calls == 1:
+            return {"tool_calls": [{"id": "search", "function": {"name": "search_restaurants"}}]}
+        if model_calls == 3:
+            assert "explicitly asked you to choose" in messages[-1]["content"]
+            return {"tool_calls": [{"id": "add", "function": {
+                "name": "add_to_cart", "arguments": '{"dish_id":"D0001"}'}}]}
+        return {"content": "Would you like to choose a dish?"}
+
+    async def mcp(base_url, token, method, params=None):
+        if method == "tools/list":
+            return {"tools": []}
+        name = params["name"]
+        used.append(name)
+        if name == "search_restaurants":
+            value = {"result": [{"matching_dishes": [{"id": "D0001"}]}] if has_matches else []}
+        else:
+            value = {"items": [{"name": "Lunch", "quantity": 1}]}
+            if name == "preview_order":
+                value.update(confirmation_id="private-id", total=270, eta_minutes=20, address="Bengaluru")
+        return {"structuredContent": value}
+
+    monkeypatch.setattr(genie, "_llm", model)
+    monkeypatch.setattr(genie, "_mcp_request", mcp)
+    with SessionLocal() as db:
+        result = asyncio.run(genie.chat_turn(db, db.get(User, user_id), message))
+    assert ("add_to_cart" in used) == should_add
+    assert ("preview_order" in used) == should_add
+    assert "place_order" not in used
+    if should_add:
+        assert "Reply **yes**" in result["reply"]
+    else:
+        assert model_calls == 2
 
 
 def test_yes_parser_requires_a_clear_short_affirmative():

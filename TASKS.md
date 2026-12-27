@@ -45,3 +45,5 @@ The walkthrough release passes 88 Python and 13 frontend tests, including video 
 - [ ] 22. Verify the deployed release from an independent hosted runner, archive the complete reports, and repeat the browser/media checks.
 
 - [x] 23. Handle observed provider throttling with supported model fallbacks, bounded Retry-After handling and a provider choice retained within each turn. Test the model routing without bypassing commerce guards.
+
+- [x] 24. Correct a verified live response that stopped at suggestions after an explicit request to choose. Give the model one bounded follow-through attempt only when search has matching dishes; preserve options-only requests and the explicit order confirmation gate.
