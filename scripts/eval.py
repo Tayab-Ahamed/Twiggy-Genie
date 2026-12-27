@@ -46,6 +46,7 @@ async def chat_request(client, message, transport):
                 elif event == "done":
                     result.update(data)
                     done = True
+                    break
                 elif event == "error":
                     result["_error"] = "Stream reported a chat error"
     if not done:

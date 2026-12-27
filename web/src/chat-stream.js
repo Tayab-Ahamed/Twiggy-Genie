@@ -20,6 +20,7 @@ export async function readChatStream(response, onEvent) {
         if (event === "error") throw new Error(data.message || "The reply was interrupted.");
         if (event === "done") complete = true;
         onEvent(event, data);
+        if (complete) return;
       }
     }
     if (!complete) throw new Error("The connection ended before the reply finished. Reload the conversation to check what was saved.");

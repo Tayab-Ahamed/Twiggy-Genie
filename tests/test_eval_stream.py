@@ -19,3 +19,18 @@ def test_evaluator_reads_streamed_usage_and_rejects_truncated_answers():
     assert "_error" not in result
     assert result["tool_trace"] == ["search_restaurants"]
     assert result["usage"]["input_tokens"] == 12
+
+
+def test_evaluator_finishes_when_done_arrives_before_connection_close():
+    class OpenStream(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b'event: done\ndata: {"tool_trace":[],"usage":{"input_tokens":12}}\n\n'
+            await asyncio.Event().wait()
+
+    async def run():
+        transport = httpx.MockTransport(lambda request: httpx.Response(200, stream=OpenStream()))
+        async with httpx.AsyncClient(base_url="https://example.test", transport=transport) as client:
+            return await asyncio.wait_for(chat_request(client, "Lunch", "sse"), timeout=0.2)
+
+    result = asyncio.run(run())
+    assert result["usage"]["input_tokens"] == 12 and "_error" not in result

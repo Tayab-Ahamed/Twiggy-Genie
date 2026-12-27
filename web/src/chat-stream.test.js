@@ -28,3 +28,17 @@ test("surfaces a server error without replaying the request", async () => {
     (name) => events.push(name)), /Provider unavailable/);
   assert.deepEqual(events, ["tool"]);
 });
+
+test("finishes at the completion event even when the connection stays open", { timeout: 1000 }, async () => {
+  let cancelled = false;
+  const response = new Response(new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('event: done\ndata: {"tool_trace":[]}\n\n'));
+    },
+    cancel() { cancelled = true; },
+  }));
+  const events = [];
+  await readChatStream(response, (name) => events.push(name));
+  assert.deepEqual(events, ["done"]);
+  assert.equal(cancelled, true);
+});
