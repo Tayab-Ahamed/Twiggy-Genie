@@ -1,0 +1,21 @@
+{
+  "observation": "The server completed and closed the response while its reader recorded no data event and timed out.",
+  "requests": [
+    {
+      "reference": "78445c97a668",
+      "request_id": "lqtw2-1798377879541-37aea2489cd6",
+      "started_utc": "2026-12-27T13:24:40.245Z",
+      "completion_sent_utc": "2026-12-27T13:24:42.351Z",
+      "reader_error": "ReadTimeout",
+      "reader_events": 0
+    },
+    {
+      "reference": "9c23a0c1d962",
+      "request_id": "9lncn-1798377879527-299d7ab2ace4",
+      "started_utc": "2026-12-27T13:24:40.290Z",
+      "completion_sent_utc": "2026-12-27T13:24:42.400Z",
+      "reader_error": "ReadTimeout",
+      "reader_events": 0
+    }
+  ]
+}

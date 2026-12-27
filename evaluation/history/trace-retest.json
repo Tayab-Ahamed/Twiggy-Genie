@@ -1,0 +1,242 @@
+{
+  "run_id": "3846bbf1ee5b",
+  "origin": "https://twiggy-genie-six-mu.vercel.app",
+  "transport": "sse",
+  "intents": 7,
+  "passed": 5,
+  "state_checked": 7,
+  "violations": 0,
+  "avg_tool_calls": 2.14,
+  "avg_latency_seconds": 31.01,
+  "usage": {
+    "input_tokens": 37115,
+    "output_tokens": 520,
+    "estimated_cost_usd": 0.0124345
+  },
+  "cost_basis": "Standard paid-tier equivalent from data/model_pricing.json; actual billing may be zero on free tier",
+  "results": [
+    {
+      "id": 1,
+      "success": false,
+      "state_checked": true,
+      "violations": [],
+      "failures": [
+        "ReadError on /api/chat/stream",
+        "No populated cart and preview tool call"
+      ],
+      "tools": [],
+      "usage": {},
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "",
+      "conversation_id": null,
+      "transport": {
+        "stage": "awaiting_headers",
+        "events": 0
+      },
+      "latency_seconds": 23.292
+    },
+    {
+      "id": 2,
+      "success": false,
+      "state_checked": true,
+      "violations": [],
+      "failures": [
+        "ReadTimeout on /api/chat/stream",
+        "No populated cart and preview tool call"
+      ],
+      "tools": [],
+      "usage": {},
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "",
+      "conversation_id": null,
+      "transport": {
+        "stage": "reading_stream",
+        "events": 0,
+        "headers_seconds": 0.973,
+        "request_id": "bom1::bom1::5vlrh-1798377901011-95ed248ed858",
+        "chat_reference": "383faef348f5",
+        "first_line_seconds": 1.503
+      },
+      "latency_seconds": 99.958
+    },
+    {
+      "id": 21,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 18681,
+        "output_tokens": 135,
+        "estimated_cost_usd": 0.0059418
+      },
+      "cart": [
+        {
+          "dish_id": "D0051",
+          "name": "Veg Manchurian",
+          "quantity": 1,
+          "unit_price": 231,
+          "line_total": 231
+        }
+      ],
+      "total": 231,
+      "orders": 0,
+      "reply": "**Order preview**\n\n1 × Veg Manchurian\n\n**Total: ₹231** · About 29 min\n\nDelivery: Delhi city centre\n\nReply **yes** to confirm or **no** to keep your cart. ",
+      "conversation_id": "b5771ce0-ba41-410f-a23d-bcafbcc15af7",
+      "transport": {
+        "stage": "completed",
+        "events": 34,
+        "headers_seconds": 1.158,
+        "request_id": "bom1::bom1::cqkhc-1798377924589-10a39e49b22c",
+        "chat_reference": "eaca7bfe8340",
+        "first_line_seconds": 1.674,
+        "last_event": "done"
+      },
+      "latency_seconds": 24.62
+    },
+    {
+      "id": 22,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 5640,
+        "output_tokens": 90,
+        "estimated_cost_usd": 0.001917
+      },
+      "cart": [
+        {
+          "dish_id": "D1878",
+          "name": "Hyderabadi Chicken Biryani",
+          "quantity": 2,
+          "unit_price": 228,
+          "line_total": 456
+        }
+      ],
+      "total": 456,
+      "orders": 0,
+      "reply": "**Order preview**\n\n2 × Hyderabadi Chicken Biryani\n\n**Total: ₹456** · About 30 min\n\nDelivery: Hyderabad city centre\n\nReply **yes** to confirm or **no** to keep your cart. ",
+      "conversation_id": "a4c37dbf-0527-4b18-ba4c-fd468cef8697",
+      "transport": {
+        "stage": "completed",
+        "events": 31,
+        "headers_seconds": 1.299,
+        "request_id": "bom1::bom1::4cfhq-1798377948569-997349618b44",
+        "chat_reference": "7badd5883c14",
+        "first_line_seconds": 1.799,
+        "last_event": "done"
+      },
+      "latency_seconds": 18.513
+    },
+    {
+      "id": 25,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [],
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "What item should I make two of? ",
+      "conversation_id": "730785d1-2585-4c79-997b-32b0f539d6e0",
+      "transport": {
+        "stage": "completed",
+        "events": 9,
+        "headers_seconds": 1.052,
+        "request_id": "bom1::bom1::9td58-1798377966469-cbc6e772e2b8",
+        "chat_reference": "ba3f8485f03f",
+        "first_line_seconds": 1.741,
+        "last_event": "done"
+      },
+      "latency_seconds": 6.067
+    },
+    {
+      "id": 26,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 5576,
+        "output_tokens": 148,
+        "estimated_cost_usd": 0.0020428
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Egg fried rice nahi mila, lekin Chaat Darbar 92 mein Schezwan Fried Rice (₹286) available hai. Kya aap woh try karna chahenge? ",
+      "conversation_id": "96f5dbaf-2c6d-4ff9-acd7-d36c502ff0c1",
+      "transport": {
+        "stage": "completed",
+        "events": 30,
+        "headers_seconds": 1.089,
+        "request_id": "bom1::bom1::rn4xb-1798377972460-9eb5a65b988b",
+        "chat_reference": "35c3ea18613e",
+        "first_line_seconds": 1.702,
+        "last_event": "done"
+      },
+      "latency_seconds": 23.841
+    },
+    {
+      "id": 40,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 7218,
+        "output_tokens": 147,
+        "estimated_cost_usd": 0.0025329
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Sorry, I couldn't find any egg fried rice in Hyderabad right now. Would you like to check out some seafood, South Indian, or biryani options instead? ",
+      "conversation_id": "91a305bc-dd72-41da-99ed-b261702987a1",
+      "transport": {
+        "stage": "completed",
+        "events": 36,
+        "headers_seconds": 1.017,
+        "request_id": "bom1::bom1::lvcvg-1798377996235-4bbd6cbece81",
+        "chat_reference": "3e3227b291a8",
+        "first_line_seconds": 1.494,
+        "last_event": "done"
+      },
+      "latency_seconds": 20.782
+    }
+  ]
+}
