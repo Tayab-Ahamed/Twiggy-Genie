@@ -82,7 +82,7 @@ export default function AuthView({ busy, error, draft, onDraft, onAuthenticate, 
     </div>
     <section className="landing-cities" aria-label="Supported cities"><p>On the menu in</p><ul>{cities.map((city) => <li key={city}>{city}</li>)}</ul></section>
     <section id="how-it-works" className="landing-guide" aria-labelledby="guide-title">
-      <div className="guide-intro"><h2 id="guide-title">A craving.<br />A conversation.<br />Your next meal.</h2><p>Keep the details that matter. Skip the endless menu scrolling.</p></div>
+      <div className="guide-intro"><h2 id="guide-title">A craving.<br />{" "}A conversation.<br />{" "}Your next meal.</h2><p>Keep the details that matter. Skip the endless menu scrolling.</p></div>
       <dl><div><dt>Tell Twiggy what you fancy</dt><dd>Name a dish, set a budget or ask for ideas. Add any allergies before choosing your food.</dd></div>
         <div><dt>Find a dish that fits</dt><dd>Twiggy checks menus against your dietary preferences and shows you prices and estimated arrival times.</dd></div>
         <div><dt>Review it. Then decide.</dt><dd>Check your cart, delivery address and total. An order is placed only after you confirm.</dd></div></dl>
