@@ -23,7 +23,7 @@ FastAPI serves the no-store HTML shell, API, and MCP endpoints as one Vercel dep
 - Server-sent search events expose at most three menu choices through an explicit field whitelist. Names are rendered as text. Descriptions and raw tool payloads are not forwarded to the browser.
 - A menu Add button uses the exact dish ID through REST, just as the cart's quantity controls do. Both call the shared commerce service. The following review calls Genie, which uses MCP. All actions initiated by Genie's tool loop still use MCP.
 - Review buttons send the literal user message `yes` or `no`; they do not call place_order directly. High-value review remains a separate two-message flow enforced by Genie. Placement retains its database confirmation checks.
-- The browser accepts a streamed response only after its done event. On interruption it can reload saved state; it never automatically replays a mutation. Scrolling follows new content until the user deliberately scrolls back.
+- The browser accepts a streamed response only after its done event and closes the reader immediately rather than waiting for HTTP closure. On interruption it can reload saved state; it never automatically replays a mutation. Scrolling follows new content until the user deliberately scrolls back.
 - Order receipts are enriched from owned database orders, not invented from model text. Details and lifecycle tracking are available without waiting for a model call; cancellation uses the same service guard as MCP.
 
 ## Data model
@@ -66,5 +66,5 @@ Unknown allergens fail closed with an explanation that the dish cannot be verifi
 - The HTTPX OpenAI-compatible tool loop is bounded to eight model rounds. Provider keys stay in environment variables. Rate-limit responses are retried with exponential backoff; a provider error falls through to the configured second provider. If a safe cart add succeeded before a later provider error, code can still request an MCP preview and wait for confirmation.
 - A preview ID proves a preview happened and is bound to the order state. A remote MCP client cannot prove a human typed yes; the web Genie can gate its own call in code.
 - Paid-tier equivalent cost uses per-model rates in `data/model_pricing.json`. Environment variables can override rates. Estimates exclude provider retries with no usage response and may differ from free-tier billing.
-- `scripts/eval.py` checks the 40 supplied requests against the deployed app. `scripts/smoke_live.py --genie-checkout` checks multi-turn edits and checkout confirmation. See LIVE_EVALUATION.md for results.
+- `scripts/eval.py` checks the 40 catalog regression requests against the deployed app. `scripts/smoke_live.py --genie-checkout` checks multi-turn edits and checkout confirmation. See [evaluation results](docs/EVALUATION.md).
 - Vercel function duration limits apply to tool and SSE requests. The UI can reconnect to status streams; production behavior should be checked with the target plan and deployment limits.

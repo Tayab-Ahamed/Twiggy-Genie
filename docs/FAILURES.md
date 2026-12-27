@@ -1,5 +1,9 @@
 # Failures that changed the implementation
 
+The final streaming review found that the browser and evaluator kept reading until HTTP closure even after a complete `done` event. A completed reply could therefore remain busy when a connection stayed open. New tests hold the connection open after sending completion; both readers stalled before the fix and finish promptly afterward. The readers now stop at `done` and close the stream. Truncated responses still fail, and no mutation is replayed. Hosted timeouts are retained in evaluation history because this reproduced weakness does not prove their individual cause.
+
+A final hosted phone check found that an over-budget review was safely blocked but displayed only “Error executing tool preview_order.” The MCP SDK masks unexpected exceptions, and the wrapper had classified deliberate commerce refusals as ordinary ValueError exceptions. It now raises the SDK's ToolError only for known CommerceError refusals. Genie removes the SDK prefix so customers see the actual limit, empty-cart or delivery explanation. Regression checks exercise the real MCP route and verify that unexpected internal diagnostics remain hidden.
+
 The live MCP check caught a parameter collision: the tool's new `operation` argument reached a wrapper whose first parameter was also called `operation`. Direct commerce tests passed while MCP adds failed. Renaming the wrapper parameter to `handler` fixed forwarding. The regression test calls the actual `/mcp` route for add, exact quantity and removal.
 
 Live evaluation then showed the model selecting `operation=set` for a new dish. The service rejected it because the line did not exist, and the agent spent its tool rounds retrying. A positive exact quantity now creates an absent line through the normal add path. Existing lines keep exact-quantity semantics. Tests verify that this route still rejects diet and allergen conflicts.

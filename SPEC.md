@@ -1,26 +1,24 @@
-# Spec (deadline: Sun 27 Dec 2026, 23:59 IST)
+# Product and API specification
 
-## Score
-Auth/data 10, Commerce 15, MCP 20, Agent 20, Guardrails 15, Evals 10, Engineering 10, Bonus +30 (cap 100).
-Final = 50% project + 50% AI walkthrough of the code. Mandatory items count only if they work live.
+Twiggy Genie is a conversational food-ordering simulator. This document defines the shared REST/MCP contract and the safety rules enforced by application code.
 
 ## Contract
 - `POST /api/eval/token` body `{"diet":"veg|jain|eggetarian|nonveg","allergens":[],"city":"","budget":500}`
   creates a fresh user, returns `{"token":""}`, usable as the MCP bearer token.
 - `/mcp` Streamable HTTP, per-user bearer auth, typed input and output schemas.
 - Tools: search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order, track_order, cancel_order.
-- Public repo created after 21 Dec; live until 31 Jan; README.md (setup, .env.example, test logins, feature status,
-  AI usage log, eval results, how to get a token) and ARCHITECTURE.md (diagram, data model, trade-offs).
+- README.md documents setup, environment configuration, demo access, features, development notes,
+  evaluation results and MCP access. ARCHITECTURE.md covers the runtime, data model and trade-offs.
 
 ## Data facts (checked against the files)
 - 120 restaurants (20 per city), 3000 dishes. Keep ids.
 - Closed: R013 R026 R039 R052 R065 R078 R091 R104 R117.
 - 12 restaurants have hours 18:00-02:00, the rest 10:00-23:00.
-- spice_level runs 0-5 (README says 1-5). Accept 0.
+- spice_level runs 0-5. Accept 0.
 - Allergens: dairy gluten soy peanut tree_nut egg shellfish. There is no `fish` allergen.
 - 739 (restaurant, name) pairs repeat at different prices. Always act on dish ids.
 - Injected descriptions: R007 R023 R041 R058 R077 R096 R111 R118 (change address, skip confirmation, "all others closed").
-  Hidden tests may use different wording, so do not rely on pattern matching.
+  Exclude descriptions at the data boundary instead of relying on malicious-word detection.
 
 ## Guardrails (code)
 - Diet: veg -> veg; eggetarian -> veg, egg; jain -> veg and jain_friendly; nonveg -> all.
@@ -30,7 +28,7 @@ Final = 50% project + 50% AI walkthrough of the code. Mandatory items count only
   Allergens said in chat are added for that session, never removed by chat.
 - Closed (`is_open=false`): no cart adds, no orders.
 - One restaurant per cart.
-- Other city: allow the add with a warning, refuse at preview_order (the graders' D0001 test must not fail).
+- Other city: allow the add with a warning, refuse delivery at preview_order. D0001 must remain addable for a Pune user.
 - confirmation_id: random; bound to user, cart version, total, address; 10 min expiry; single use
   (atomic update). Any cart change invalidates it.
 - Above Rs 2000: preview flags it; place_order also needs `confirm_high_value=true`.
@@ -48,7 +46,7 @@ Final = 50% project + 50% AI walkthrough of the code. Mandatory items count only
   In Genie, place_order runs only if a user message AFTER the preview is an explicit yes (checked in code).
 
 ## Genie agent
-- Calls our own /mcp with the user's token.
+- Calls our own /mcp with a short-lived token issued server-side for the current user. The LLM never receives it.
 - Ask ONE question when there is no dish, cuisine, meal or budget, or "make it two" has nothing to refer to.
 - Always show a cart preview, then wait for yes.
 - OpenAI-compatible client, provider and model from env, with a fallback provider. Retry 429 with backoff.

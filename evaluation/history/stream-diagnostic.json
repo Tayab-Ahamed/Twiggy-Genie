@@ -1,0 +1,66 @@
+{
+  "run_id": "211792d80aa3",
+  "origin": "https://twiggy-genie-six-mu.vercel.app",
+  "transport": "sse",
+  "intents": 2,
+  "passed": 1,
+  "state_checked": 2,
+  "violations": 0,
+  "avg_tool_calls": 2.5,
+  "avg_latency_seconds": 18.06,
+  "usage": {
+    "input_tokens": 9302,
+    "output_tokens": 471,
+    "estimated_cost_usd": 0.00306808
+  },
+  "cost_basis": "Standard paid-tier equivalent from data/model_pricing.json; actual billing may be zero on free tier",
+  "results": [
+    {
+      "id": 3,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 5990,
+        "output_tokens": 139,
+        "estimated_cost_usd": 0.0021445
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn't find any prawn curry in Chennai within your budget. Would you like to try Fish Fry or something else from our seafood options? ",
+      "conversation_id": "b409cd27-a34f-4b30-ab0d-641169792db5",
+      "latency_seconds": 21.09
+    },
+    {
+      "id": 5,
+      "success": false,
+      "state_checked": true,
+      "violations": [],
+      "failures": [
+        "Fixture expected a preview above Rs 2,000"
+      ],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 3312,
+        "output_tokens": 332,
+        "estimated_cost_usd": 0.00092358
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn’t find any paneer biryani in Pune priced within ₹400.  \nWould you like me to show other vegetarian biryanis, raise the budget, or pick a different dish? ",
+      "conversation_id": "223e9069-c5d3-4e85-87ac-fd044c781890",
+      "latency_seconds": 15.022
+    }
+  ]
+}

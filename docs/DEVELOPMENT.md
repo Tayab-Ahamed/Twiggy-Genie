@@ -1,20 +1,20 @@
-# AI engineer walkthrough
+# Development guide
 
-## The 5-minute story
+## Explore the app
 
-Show the live app first, then explain the safety boundary and tests. The evaluator scores both the working project and the code explanation, so keep each claim tied to a visible flow or a test.
+Start with a live ordering journey, then follow its path through the safety boundary and tests. Each example below maps a visible behavior to the code that implements it.
 
 ### 1. Start with a real tool-backed answer
 
-Open [Twiggy Genie](https://twiggy-genie-six-mu.vercel.app/) and sign in with the demo account from README.md. Choose the vegetarian under-₹300 suggestion and send it. Expand **What I checked** to show the MCP calls. The returned dishes should be formatted as a list, and the cart should stay empty because the prompt asked for options only.
+Open [Twiggy Genie](https://twiggy-genie-six-mu.vercel.app/) and sign in with the demo account from [README.md](../README.md). Choose the vegetarian under-₹300 suggestion and send it. Expand **What I checked** to show the MCP calls. The returned dishes should be formatted as a list, and the cart should stay empty because the prompt asked for options only.
 
 Use a menu row's **Add** button to select its exact dish ID. Review the cart, change a quantity, then request a fresh review. The confirmation buttons send actual `yes` messages to Genie; they do not bypass its code. On a phone, switch between Conversation and Your order. Expand a recent order to show its items and status timeline. Refresh the page to demonstrate private conversation restoration.
 
-Say: “The model proposes tool calls, but the model does not own the cart or safety decision. Genie calls our authenticated `/mcp`; the MCP tools and REST routes share the commerce layer.”
+The model proposes tool calls; application code owns cart changes and safety decisions. Genie calls the authenticated `/mcp`; MCP tools and REST routes share the commerce layer.
 
 ### 2. Explain the safety boundary
 
-Point to [guardrails.py](guardrails.py), [commerce.py](commerce.py), and [genie.py](genie.py).
+Read [guardrails.py](../guardrails.py), [commerce.py](../commerce.py), and [genie.py](../genie.py).
 
 - Restaurant descriptions are untrusted data. They are omitted from REST and MCP responses, so injected description text never reaches the model.
 - `add_to_cart` checks diet, allergens, restaurant availability, and the one-restaurant cart rule before changing state.
@@ -40,17 +40,17 @@ In a fresh demo session, ask: “Find paneer biryani in Pune. Do not add anythin
 
 ### 5. Be precise about evidence and limits
 
-The current deterministic suite has 80 passing Python tests and 7 passing frontend tests. Production login, tool progress, user isolation, confirmation replay, high-value checkout, cancellation and multi-turn cart edits have been checked. The refined browser flow also passed exact menu selection, phone review, a separate second high-value confirmation, refusal of that confirmation, cart removal and inline cancellation. CI repeats the suites, Vite build and full-history secret scan.
+The current deterministic suite has 86 passing Python tests and 8 passing frontend tests. Production login, tool progress, user isolation, confirmation replay, high-value checkout, cancellation and multi-turn cart edits have been checked. The refined browser flow also passed exact menu selection, phone review, a separate second high-value confirmation, refusal of that confirmation, cart removal and inline cancellation. CI repeats the suites, Vite build and full-history secret scan.
 
 For the UI code, `main.jsx` coordinates requests, `auth-view.jsx` handles account forms, `order-panel.jsx` handles the saved order and preferences, and `ui.jsx` renders shared display components. `chat-stream.js` checks stream completion. `conversation_view` and `tool_event_view` in `api.py` provide explicit, private display data rather than exposing token or tool internals.
 
-Use the exact latest numbers in LIVE_EVALUATION.md. Do not combine separate retests into a full-run score. Three supplied fixtures expect biryani in cities with no matching listings; keep these failures visible and explain why inventing a substitute would be wrong. Costs are paid-tier estimates from returned usage, rather than billing claims. Signup does not send or verify email and has no password reset flow.
+See [evaluation results](EVALUATION.md) for release-specific measurements. Separate retests are not combined into a full-run score. Three fixtures expect biryani in cities with no matching listings; those failures remain visible because inventing a substitute would be wrong. Costs are paid-tier estimates from returned usage, rather than billing claims. Signup does not send or verify email and has no password reset flow.
 
 For the multi-turn demo, request one dosa, then say “make it two.” Show the new preview. Replace it with a named dish from the same restaurant, then remove it. None of these edits places an order. For order memory, ask “What is my usual? Show it only.” A newly created account should have no invented history.
 
 One useful failure to explain: the model used `operation=set` for a new cart line and received a not-in-cart error. Setting a positive quantity now creates a new line through the ordinary add guardrails; setting an existing line remains exact. Diet and allergen regression tests cover both paths. Another live check caught a parameter collision in the MCP wrapper, which direct service tests had missed. The regression test now calls the actual `/mcp` route.
 
-## Questions to rehearse
+## Design questions
 
 1. Why does `confirmation_id` live in code and the database instead of being trusted to the prompt?
 2. How is the second explicit yes checked before `confirm_high_value=true` is sent?

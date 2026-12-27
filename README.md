@@ -1,95 +1,180 @@
 # Twiggy Genie
 
-Twiggy Genie is a food ordering demo with a FastAPI commerce API, an authenticated MCP server, and a React chat and cart UI. The same commerce functions and guardrails serve REST and MCP.
+Food ordering by conversation. Describe a dish, a craving or a budget; Twiggy searches actual catalog entries, checks your preferences and builds a cart for you to review. Every order waits for your explicit confirmation.
 
 [![Quality checks](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/workflows/ci.yml/badge.svg)](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/workflows/ci.yml)
 
-## Live service
+**[Open the app](https://twiggy-genie-six-mu.vercel.app/)** · [Architecture](ARCHITECTURE.md) · [Evaluation](docs/EVALUATION.md) · [Development guide](docs/DEVELOPMENT.md)
 
-- App: https://twiggy-genie-six-mu.vercel.app
-- MCP endpoint: https://twiggy-genie-six-mu.vercel.app/mcp
-- Health: https://twiggy-genie-six-mu.vercel.app/health
-- Hosting: Vercel FastAPI functions with Neon Postgres. The server has no background worker; order status is calculated from placed_at.
+This is a working simulator with 120 restaurants and 3,000 dishes across Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune. It does not contact restaurants, charge money or arrange delivery.
 
-## Local setup
+## Try it
 
-Requirements: Python 3.11+, Node.js, npm, and PostgreSQL (SQLite is useful for local tests).
+Create an account, or use the public demo login:
 
-    py -3.11 -m venv .venv
-    .\.venv\Scripts\Activate.ps1
-    python -m pip install -r requirements.txt "pytest>=8,<9"
-    npm install --prefix web
-    Copy-Item .env.example .env
+- Email: `test-twiggy-20261224@example.com`
+- Password: `TwiggyDemo!2026-12-24`
 
-Set DATABASE_URL and PUBLIC_URL in .env. PUBLIC_URL must point to the running service because Genie calls its own /mcp endpoint. Set GEMINI_API_KEY for Gemini and any of GROQ_API_KEY_1 through GROQ_API_KEY_4 for Groq fallback; Genie uses Gemini by default and tries configured Groq keys in order. The live project currently has Gemini and three Groq fallback keys. The legacy single GROQ_API_KEY setting also works.
+The demo account is shared, vegetarian and based in Bengaluru. Use a new account for an isolated history, and use test details rather than personal information.
 
-Build the UI, then start the API with the environment file. Startup seeds the 120 restaurants and 3,000 dishes when the database is empty:
+1. Ask **“Show me South Indian lunch options under 300. Do not add anything yet.”**
+2. Add a verified menu option and adjust its quantity in **Your order**.
+3. Review the items, address, estimated arrival and total. Confirm when ready, or keep editing.
+4. Open the saved order to follow its progress or cancel while it is still Placed or Accepted.
 
-    npm run build --prefix web
-    uvicorn app:app --reload --env-file .env
+Orders above ₹2,000 ask for a **second explicit confirmation stating the total**. Refreshing restores your conversation and any review that is still valid. On a phone, Conversation and Your order have separate tabs.
 
-Open http://localhost:8000. Vercel needs DATABASE_URL, PUBLIC_URL, AI_PROVIDER, and whichever model provider keys you use. Set ENFORCE_HOURS=true only when tests should enforce restaurant opening hours.
+## What it does
 
-## Sign-in and test access
+- Searches by dish, cuisine, city, price, rating, spice and estimated arrival. Uses stable dish IDs even when names repeat.
+- Applies vegetarian, non-vegetarian, Jain and eggetarian preferences, saved allergies and additional allergies mentioned in the conversation.
+- Supports additions, exact quantities, replacements and removal, with one restaurant per cart.
+- Keeps chat, cart, preferences, confirmation state and orders in Postgres. Remembers only the signed-in user's recent non-cancelled orders.
+- Streams replies and real tool progress, displays verified menu choices, and recovers saved state after an interrupted response without replaying an order.
+- Provides live status updates, saved item details, reference copying and cancellation. Status advances from elapsed time without a background worker.
+- Uses Gemini first and configured Groq keys as fallback. Supports English and Hinglish requests.
 
-The production demo account is `test-twiggy-20261224@example.com` with password `TwiggyDemo!2026-12-24`. It uses a vegetarian profile in Bengaluru and contains no personal data. You can also create a separate test login from the signup form. Signup sets an HttpOnly session cookie; the profile form edits address, city, diet, allergens and budget. Orders are simulated. Signup does not send email, verify email addresses or offer password reset.
+## How it works
 
-For an MCP test user, create a fresh eval token:
+React and Vite build the browser UI. FastAPI serves the UI, REST API and official MCP 2.4.1 server as one deployable service. Neon Postgres holds durable state. Genie's short tool loop calls the same service's authenticated MCP endpoint; REST and MCP share `commerce.py` and `guardrails.py`.
 
-    curl.exe -X POST http://localhost:8000/api/eval/token -H "Content-Type: application/json" -d '{"diet":"veg","allergens":[],"city":"Bengaluru","budget":500}'
+```text
+Browser ── cookie ── FastAPI REST / streamed chat
+                         │
+                         Genie ── Gemini / Groq
+                         │ short-lived user token
+                         /mcp ── commerce ── guardrails
+                                    │
+                               Neon Postgres
+```
 
-Use the returned token as Authorization: Bearer <token> in an MCP client pointed at http://localhost:8000/mcp. Tokens are shown once and stored as hashes.
+Safety decisions run in code. Diet, allergens and restaurant availability are checked before cart changes and again at checkout. Descriptions never appear in model context or tool responses. A preview creates a random, single-use, ten-minute confirmation bound to the user, cart version, address and total. Cart or profile edits invalidate it. An explicit request limit such as “under 300” blocks an over-limit preview; the profile's usual budget produces a warning.
 
-## Feature status
+Web sessions use HttpOnly cookies. Passwords use Argon2; stored session and API tokens are hashed. Genie receives a short-lived MCP token on the server, and the model never sees it. A third-party MCP client must supply a valid preview confirmation and the high-value flag; the explicit human `yes` gate belongs to Genie. See [the full safety boundary](ARCHITECTURE.md).
 
-- Cookie signup, login, logout, profile editing, and fresh evaluation tokens: implemented.
-- Search and menu filters, user-owned cart and orders, preview, ETA, confirmation, cancellation, and time-derived tracking: implemented.
-- Eight MCP tools with explicit, validated input/output contracts backed by the shared commerce layer: implemented. Nested output schemas reject unexpected fields, including descriptions.
-- Genie Gemini-first/Groq-fallback tool loop, MCP calls, chat allergy constraints, and code-enforced confirmation flow: implemented. Gemini and three Groq fallback keys are configured for production.
-- React sign-in, password visibility, optional signup allergies/budget, live MCP progress and streamed replies: implemented.
-- Verified menu options have exact-ID Add controls. The cart supports direct quantity changes and removal; mobile has separate conversation and order tabs.
-- Structured review cards send explicit `yes` messages through Genie, including a separate second confirmation above ₹2,000. Conversation and valid review state restore after refresh without exposing confirmation IDs.
-- Recent orders expand into saved item details, live lifecycle progress and inline cancellation. Interrupted streams have an explicit recovery action and are never silently treated as complete.
-- Order status changes appear automatically in chat over reconnecting finite SSE streams. No background worker is needed.
-- Preference memory uses only the signed-in user's three most recent non-cancelled orders. Current menu and safety checks still apply when ordering again.
-- Hinglish replies are supported for Hindi/Hinglish requests. Voice and shared group carts are outside this submission.
-- Live smoke checks and the 40-intent evaluator use isolated accounts on the deployed app. The evaluator checks persisted cart/order state through authenticated API reads.
+## Run locally
 
-## Tests and evaluation
+Use Python 3.11+, Node.js 24 and npm. Production requires Postgres; SQLite is available for a quick local demo and deterministic tests.
 
-    .\.venv\Scripts\python.exe -m pytest -q
-    npm test --prefix web
-    npm run build --prefix web
-    .\.venv\Scripts\python.exe scripts\check_secrets.py
-    .\.venv\Scripts\python.exe scripts\smoke_live.py https://twiggy-genie-six-mu.vercel.app --genie-checkout
-    .\.venv\Scripts\python.exe scripts\eval.py https://twiggy-genie-six-mu.vercel.app --output live-eval.json
+PowerShell:
 
-The full live run on `74e64fc` passed **37/40**, averaging **2.45 tool calls** and **14.28 seconds** per case. **All 40 persisted states were checked, with zero safety violations and zero orders placed before confirmation.** Cases 5, 15 and 29 expect biryani that does not exist in the requested cities; Genie refused and left those carts empty. The supplied expectations remain unchanged.
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt "pytest>=8,<9"
+npm ci --prefix web
+Copy-Item .env.example .env
+```
 
-Reported usage was **221,373 input / 12,921 output tokens**, estimated at **$0.066510** using published paid-tier rates. This excludes provider retries without usage counts; actual free-tier billing may be zero. The current deterministic suite passes **80 Python tests and 7 frontend tests**. The UI refinement on `fe8bb5b` was separately checked with live checkout, SDK/Inspector and browser flows; the 40-intent result above remains attributed to its actual release. [Evaluation details](LIVE_EVALUATION.md) · [Raw full-run results](evaluation/results.json).
+macOS or Linux:
 
-The official MCP SDK client can verify the live contract using a fresh token:
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt 'pytest>=8,<9'
+npm ci --prefix web
+cp .env.example .env
+```
 
-    .\.venv\Scripts\python.exe scripts\verify_mcp_client.py https://twiggy-genie-six-mu.vercel.app --inspector
+Edit `.env`, then build and start:
 
-This verifies both the official Python SDK and MCP Inspector CLI against the live URL. Inspector's `v1-latest` maintenance tag supports the installed Node 24.14 runtime. The script obtains a fresh token without printing it, lists all eight tool schemas, calls `get_menu`, and checks that D0001 can be added for a Pune user while its cross-city preview is refused.
+```sh
+npm run build --prefix web
+python -m uvicorn app:app --reload --env-file .env
+```
 
-The evaluator defaults to the browser's SSE endpoint and reports incomplete/error streams as failures. Use `--transport json` to evaluate `/api/chat` instead. Connection retries apply only while establishing a connection; completed chat or checkout requests are never replayed automatically.
+Open [localhost:8000](http://localhost:8000). Startup creates tables and seeds an empty database automatically; it does not overwrite existing data. `PUBLIC_URL` must point to this running service so Genie can call `/mcp`. Without a model key, deterministic commerce works but model-backed discovery cannot complete.
 
-The `add_to_cart` MCP tool accepts `operation=add|set|remove|replace`. `add` increments; `set` creates a safe new line or sets its exact quantity. Replacements use `replace_dish_id` for the old item and roll back if the new dish is unsafe. REST and MCP search support rating, price, spice and ETA filters. Cart edits invalidate existing confirmations. A request's explicit price limit is carried into later previews, including the Review order button.
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Postgres connection URL, with SSL for Neon. For a local demo use `sqlite:///./twiggy.db`. |
+| `PUBLIC_URL` | `http://localhost:8000` locally; your stable HTTPS origin in production. |
+| `AI_PROVIDER` | `gemini` by default; `groq` can be the primary provider. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini key and model; default `gemini-2.5-flash`. |
+| `GROQ_API_KEY_1` … `GROQ_API_KEY_4` | Optional Groq keys tried in order. Configure only the keys you have; production uses three. Legacy `GROQ_API_KEY` also works. |
+| `GROQ_MODEL` | Default `openai/gpt-oss-20b`. |
+| `ENFORCE_HOURS` | Default `false`. `is_open` is always enforced; `true` also checks IST opening hours, including overnight ranges. |
+| `AI_INPUT_USD_PER_MILLION`, `AI_OUTPUT_USD_PER_MILLION` | Optional cost-estimate overrides; otherwise use `data/model_pricing.json`. |
 
-## AI usage log
+Keep credentials in `.env` locally and environment settings in deployment. Never put them in browser code or commit them. [.env.example](.env.example) contains placeholders only.
 
-AI assistance was used to inspect the supplied brief and data, draft and revise code, explain test failures, and build the live test runners. Deterministic safety checks and tests remain in application code. Restaurant descriptions are excluded from tool responses and model input. The public demo login above is intentionally included for reviewers. Photo credit: [Unsplash](https://unsplash.com/photos/a-plate-of-food-5oF7d_hPJG4).
+## MCP and API access
 
-## Walkthrough references
+- [MCP endpoint](https://twiggy-genie-six-mu.vercel.app/mcp): Streamable HTTP with per-user bearer authentication.
+- [Health endpoint](https://twiggy-genie-six-mu.vercel.app/health): service health after application startup.
+- [Interactive API documentation](https://twiggy-genie-six-mu.vercel.app/docs): REST routes and request schemas.
 
-- Five-minute demo and code walkthrough: [WALKTHROUGH.md](WALKTHROUGH.md).
-- Guardrails and confirmation behavior: guardrails.py, commerce.py, and genie.py.
-- MCP and authentication: mcp_server.py and auth.py.
-- Architecture, data model, and trade-offs: ARCHITECTURE.md.
-- A real failure and fix: FAILURE_LOG.md.
+Create an isolated test user with `POST /api/eval/token`:
 
-## Continuous integration
+```json
+{"diet":"veg","allergens":[],"city":"Bengaluru","budget":500}
+```
 
-Every push and pull request runs the Python and frontend tests, builds Vite from the committed lockfile, and scans the full Git history for secrets. The live evaluation runs separately so CI does not consume model quota or create accounts on the deployed app.
+The response contains `{"token":"..."}`. Pass it in `Authorization: Bearer <token>` to `/mcp`. The token is shown once, stored as a hash and expires after 30 days. This public endpoint creates test users; it does not reveal an existing web user's credentials.
+
+| Tool | Action |
+| --- | --- |
+| `search_restaurants` | Find restaurants and matching dishes using profile and request filters. |
+| `get_menu` | Retrieve safe menu entries by restaurant ID. |
+| `add_to_cart` | Add, set quantity, remove or atomically replace an exact dish ID. |
+| `view_cart` | Read the current user's cart, warnings and total. |
+| `preview_order` | Recheck the cart, optional `max_total`, delivery city and confirmation requirements. |
+| `place_order` | Consume a valid confirmation; require `confirm_high_value=true` above ₹2,000. |
+| `track_order` | Read an owned order and its computed status. |
+| `cancel_order` | Cancel an owned order while Placed or Accepted. |
+
+All eight tools have validated nested input/output contracts. A dish from another city can be added with a warning; preview refuses the delivery. No tool can change the address: that requires the signed-in web form.
+
+## Checks and evaluation
+
+With the virtual environment active:
+
+```sh
+python -m pytest -q
+npm test --prefix web
+npm run build --prefix web
+python scripts/check_secrets.py
+python scripts/smoke_live.py https://twiggy-genie-six-mu.vercel.app --genie-checkout
+python scripts/verify_mcp_client.py https://twiggy-genie-six-mu.vercel.app --inspector
+python scripts/eval.py https://twiggy-genie-six-mu.vercel.app --transport json --concurrency 2 --output live-eval.json
+```
+
+The deterministic suite passes **86 Python tests and 8 frontend tests**. CI runs those suites, the frontend build and a tracked-file/full-history credential scan on pushes and pull requests. Live checks run separately because they consume model quota and create isolated accounts.
+
+Release-specific live results, raw reports, browser checks and known failures are documented in [docs/EVALUATION.md](docs/EVALUATION.md). The evaluator checks persisted cart/order state and actual tool traces, not just convincing reply text. Original expectations remain unchanged, including three requests for biryani absent from the requested cities. A partial result is never presented as a perfect pass.
+
+The latest full streaming run passed **35/40**, checked **all 40 persisted states** and recorded **zero safety violations**. Three cases conflict with the catalog and two had intermittent request timeouts. Those timeouts remain unresolved; earlier JSON runs reached 37/40, and all runs remain available separately. The live checkout suite, official MCP SDK and Inspector checks pass.
+
+The SDK/Inspector check obtains a fresh token without printing it, lists all eight tools and calls the live service. Inspector uses its `v1-latest` maintenance tag for Node 24 compatibility. The evaluator also supports `--transport sse` for the browser's streaming endpoint; truncated streams count as failures and completed mutations are never automatically replayed.
+
+## Deploy to Vercel and Neon
+
+1. Create a Neon Postgres database and copy its SSL-enabled pooled connection URL.
+2. Import this Git repository into Vercel from the repository root. `vercel.json` selects FastAPI and builds the React assets; no second frontend service is needed.
+3. Add `DATABASE_URL`, the stable production `PUBLIC_URL`, `AI_PROVIDER` and your provider keys in the project's environment settings. Leave optional keys blank or unset.
+4. Deploy, open `/health`, then run the live smoke and MCP client commands above. Test the app on the stable production URL after environment changes are redeployed.
+
+The build copies hashed assets to Vercel's static directory. HTML is served with `no-store` so deployments reference their current asset names. Database initialization uses a Postgres advisory lock to avoid concurrent cold-start races. Live streams are finite and reconnect; hosting duration and provider quotas still apply.
+
+## Source map
+
+| Path | Responsibility |
+| --- | --- |
+| `api.py`, `auth.py` | REST, account sessions, private chat display and streaming. |
+| `mcp_server.py`, `tool_schemas.py` | Official MCP server, authentication and typed tool contracts. |
+| `commerce.py`, `guardrails.py` | Shared ordering operations and deterministic policy checks. |
+| `genie.py` | Bounded model/tool loop, confirmation gates and provider fallback. |
+| `models.py`, `db.py`, `data/` | Persistent state, database setup and seed catalog. |
+| `web/src/` | Account forms, chat, cart, saved orders and responsive styles. |
+| `tests/`, `scripts/`, `evaluation/` | Regression tests, repeatable live checks and raw measurements. |
+| `docs/` | Evaluation evidence, code guide and failure notes. |
+
+[SPEC.md](SPEC.md) records the product contract; [TASKS.md](TASKS.md) tracks implementation. [ARCHITECTURE.md](ARCHITECTURE.md) explains the data model, timing and trade-offs.
+
+## Limits and development notes
+
+This is a catalog-backed demonstration. Signup does not send email, verify addresses or offer password reset. There are no payments, real deliveries, voice input or shared group carts. ETA uses city-centre coordinates and a travel-speed estimate; simulated status transitions occur at 1, 3, 8 and 15 minutes. Provider output and availability vary, so deterministic guards remain authoritative. Unknown allergies cannot be verified and are refused rather than guessed.
+
+The open test-token endpoint, public demo login and model-backed chat are designed for a demonstration. Before operating a public commercial service, add abuse controls, account recovery and verified delivery/payment integrations.
+
+AI assistance was used for planning, code changes, debugging and test tooling. The implementation keeps safety rules explicit and independently testable; [engineering failure notes](docs/FAILURES.md) explain concrete fixes. Photo credit: [Unsplash](https://unsplash.com/photos/a-plate-of-food-5oF7d_hPJG4).
