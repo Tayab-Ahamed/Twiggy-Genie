@@ -43,3 +43,5 @@ The walkthrough release passes 88 Python and 13 frontend tests, including video 
 
 - [x] 21. Persist authenticated request receipts; retrieve lost REST/MCP/chat results using the same key, preserve confirmation gates, and test that cart/order operations execute once.
 - [ ] 22. Verify the deployed release from an independent hosted runner, archive the complete reports, and repeat the browser/media checks.
+
+- [x] 23. Handle observed provider throttling with supported model fallbacks, bounded Retry-After handling and a provider choice retained within each turn. Test the model routing without bypassing commerce guards.

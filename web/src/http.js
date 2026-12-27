@@ -11,7 +11,8 @@ export async function api(path, options = {}, timeoutMs = 20000) {
         await new Promise((resolve) => setTimeout(resolve, 500));
         continue;
       }
-      if (failures++ >= 1 || error.status || (!keyed && method !== "GET") || options.signal?.aborted) throw error;
+      const safeRetry = keyed || method === "GET" || path === "/api/auth/logout";
+      if (failures++ >= 1 || error.status || !safeRetry || options.signal?.aborted) throw error;
     }
   }
 }

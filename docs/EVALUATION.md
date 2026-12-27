@@ -20,7 +20,7 @@ Cases **5, 15 and 29** are the catalog conflicts described below. Cases **12 and
 
 ## Deterministic checks
 
-- **101 Python tests pass**, covering commerce, diet/allergens, ownership, confirmation expiry/reuse, explicit yes gates, conversation restoration, transport diagnostics and actual MCP routes.
+- **103 Python tests pass**, covering commerce, diet/allergens, ownership, confirmation expiry/reuse, explicit yes gates, conversation restoration, transport diagnostics and actual MCP routes.
 - **15 frontend tests pass**, including split UTF-8/CRLF streams, missing completion, server errors, safe message rendering, bounded REST/chat waits and malformed responses.
 - Vite builds successfully. The tracked-file and full-Git-history credential scan passes.
 - [GitHub Actions for `3468397`](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/runs/52071247026), [the heading fix `fdc0380`](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/runs/52072078070) and [stream completion fix `368dab5`](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/runs/52073166365) passed.

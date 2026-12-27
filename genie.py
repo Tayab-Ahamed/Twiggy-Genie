@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import uuid
+from contextvars import ContextVar
 from pathlib import Path
 
 import httpx
@@ -27,6 +28,7 @@ TOOL_TIMEOUT = 25.0
 MAX_TOOL_ROUNDS = 8
 logger = logging.getLogger(__name__)
 MODEL_PRICING = json.loads((Path(__file__).parent / "data" / "model_pricing.json").read_text())
+PREFERRED_PROVIDER = ContextVar("genie_preferred_provider", default=None)
 
 
 def _provider_config() -> list[tuple[str, str, str, str]]:
@@ -40,6 +42,9 @@ def _provider_config() -> list[tuple[str, str, str, str]]:
             url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
             if key:
                 providers.append(("gemini", key, model, url))
+                fallback = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite").strip()
+                if fallback and fallback != model:
+                    providers.append(("gemini-fallback", key, fallback, url))
         elif name == "groq":
             model = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
             url = "https://api.groq.com/openai/v1/chat/completions"
@@ -48,6 +53,10 @@ def _provider_config() -> list[tuple[str, str, str, str]]:
             for provider_name, key in keys:
                 if key and all(existing[1] != key for existing in providers):
                     providers.append((provider_name, key, model, url))
+            fallback = os.getenv("GROQ_FALLBACK_MODEL", "openai/gpt-oss-120b").strip()
+            if fallback and fallback != model:
+                primary_keys = [row for row in providers if row[0].startswith("groq")]
+                providers.extend((name + "-fallback", key, fallback, url) for name, key, _, url in primary_keys)
         else:
             continue
     return providers
@@ -57,6 +66,9 @@ async def _llm(messages: list[dict], tools: list[dict]) -> dict:
     providers = _provider_config()
     if not providers:
         raise RuntimeError("Configure GEMINI_API_KEY or GROQ_API_KEY_1 through GROQ_API_KEY_4 to enable Genie.")
+    preferred = PREFERRED_PROVIDER.get()
+    if preferred:
+        providers.sort(key=lambda row: (row[0], row[2]) != preferred)
     failures = set()
     async with httpx.AsyncClient(timeout=45.0) as client:
         for name, key, model, url in providers:
@@ -64,17 +76,27 @@ async def _llm(messages: list[dict], tools: list[dict]) -> dict:
             payload = {"model": model, "messages": messages, "tools": tools, "tool_choice": "auto"}
             if model in {"gemini-2.5-flash", "gemini-2.5-flash-lite"}:
                 payload["reasoning_effort"] = "none"
+            if model.startswith("openai/gpt-oss-"):
+                payload.update(reasoning_effort="low", max_completion_tokens=2048)
             for attempt in range(3):
                 try:
                     response = await client.post(url, headers={"Authorization": f"Bearer {key}"}, json=payload)
                     if response.status_code == 429 and attempt < 2:
-                        await asyncio.sleep(0.5 * (2 ** attempt))
+                        try:
+                            delay = float(response.headers.get("retry-after", 0.5 * (2 ** attempt)))
+                        except ValueError:
+                            delay = 0.5 * (2 ** attempt)
+                        if delay > 10:
+                            failures.add(f"{provider} HTTP 429")
+                            break  # Try another configured model instead of hammering this quota.
+                        await asyncio.sleep(max(0, delay))
                         continue
                     response.raise_for_status()
                     result = response.json()["choices"][0]["message"]
                     result["_provider"] = name
                     result["_model"] = model
                     result["_usage"] = response.json().get("usage", {})
+                    PREFERRED_PROVIDER.set((name, model))
                     return result
                 except httpx.HTTPStatusError as exc:
                     failures.add(f"{provider} HTTP {exc.response.status_code}")

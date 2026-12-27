@@ -112,6 +112,7 @@ Open [localhost:8000](http://localhost:8000). Startup creates tables and seeds a
 | `GROQ_API_KEY_1` … `GROQ_API_KEY_4` | Optional Groq keys tried in order. Configure only the keys you have; production uses three. Legacy `GROQ_API_KEY` also works. |
 | `GROQ_MODEL` | Default `openai/gpt-oss-20b`. |
 | `ENFORCE_HOURS` | Default `false`. `is_open` is always enforced; `true` also checks IST opening hours, including overnight ranges. |
+| `GEMINI_FALLBACK_MODEL`, `GROQ_FALLBACK_MODEL` | Defaults: `gemini-3.5-flash-lite` and `openai/gpt-oss-120b`. Set an empty value to disable that model fallback. |
 | `AI_INPUT_USD_PER_MILLION`, `AI_OUTPUT_USD_PER_MILLION` | Optional cost-estimate overrides; otherwise use `data/model_pricing.json`. |
 
 Keep credentials in `.env` locally and environment settings in deployment. Never put them in browser code or commit them. [.env.example](.env.example) contains placeholders only.
@@ -157,7 +158,7 @@ python scripts/verify_mcp_client.py https://twiggy-genie-six-mu.vercel.app --ins
 python scripts/eval.py https://twiggy-genie-six-mu.vercel.app --transport json --concurrency 2 --output live-eval.json
 ```
 
-The deterministic suite passes **101 Python tests and 15 frontend tests**. CI runs those suites, the frontend build and a tracked-file/full-history credential scan on pushes and pull requests. Live checks run separately because they consume model quota and create isolated accounts.
+The deterministic suite passes **103 Python tests and 15 frontend tests**. CI runs those suites, the frontend build and a tracked-file/full-history credential scan on pushes and pull requests. Live checks run separately because they consume model quota and create isolated accounts.
 
 Release-specific live results, raw reports, browser checks and known failures are documented in [docs/EVALUATION.md](docs/EVALUATION.md). The evaluator checks persisted cart/order state and actual tool traces, not just convincing reply text. Original expectations remain unchanged, including three requests for biryani absent from the requested cities. A partial result is never presented as a perfect pass.
 

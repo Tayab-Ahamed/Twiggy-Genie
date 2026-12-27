@@ -31,12 +31,53 @@ def test_mcp_refusal_uses_the_customer_message_without_sdk_prefix():
 def test_provider_config_uses_four_groq_keys_after_gemini(monkeypatch):
     monkeypatch.setenv("AI_PROVIDER", "gemini")
     monkeypatch.setenv("GEMINI_API_KEY", "gemini-test")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite")
+    monkeypatch.setenv("GROQ_MODEL", "openai/gpt-oss-20b")
+    monkeypatch.setenv("GROQ_FALLBACK_MODEL", "openai/gpt-oss-120b")
     for index in range(1, 5):
         monkeypatch.setenv(f"GROQ_API_KEY_{index}", f"groq-test-{index}")
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
     providers = genie._provider_config()
-    assert [provider[0] for provider in providers] == ["gemini", "groq-1", "groq-2", "groq-3", "groq-4"]
-    assert [provider[1] for provider in providers[1:]] == [f"groq-test-{i}" for i in range(1, 5)]
+    assert [provider[0] for provider in providers[:6]] == ["gemini", "gemini-fallback", "groq-1", "groq-2", "groq-3", "groq-4"]
+    assert [provider[1] for provider in providers[2:6]] == [f"groq-test-{i}" for i in range(1, 5)]
+    assert all(row[2] == "openai/gpt-oss-120b" for row in providers[6:])
+
+
+def test_provider_fallback_models_can_be_disabled(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-test")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "")
+    monkeypatch.setenv("GROQ_FALLBACK_MODEL", "")
+    assert all("fallback" not in row[0] for row in genie._provider_config())
+
+
+def test_model_quota_failure_uses_fallback_and_keeps_it_for_the_turn(monkeypatch):
+    import httpx
+    seen = []
+    original_client = httpx.AsyncClient
+
+    async def respond(request):
+        payload = json.loads(request.content)
+        seen.append(payload["model"])
+        if payload["model"] == "openai/gpt-oss-20b":
+            return httpx.Response(429, headers={"Retry-After": "30"}, json={"error": "quota"})
+        assert payload["reasoning_effort"] == "low" and payload["max_completion_tokens"] == 2048
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Ready."}}]})
+
+    monkeypatch.setattr(genie, "_provider_config", lambda: [
+        ("groq-1", "fake-key", "openai/gpt-oss-20b", "https://model.example.test"),
+        ("groq-1-fallback", "fake-key", "openai/gpt-oss-120b", "https://model.example.test"),
+    ])
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: original_client(transport=httpx.MockTransport(respond), **kwargs))
+    async def two_rounds():
+        result = await genie._llm([], [])
+        await genie._llm([], [])
+        return result
+
+    result = asyncio.run(two_rounds())
+    assert result["content"] == "Ready."
+    assert seen == ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "openai/gpt-oss-120b"]
 
 
 def test_high_value_order_requires_second_explicit_yes(client, monkeypatch):

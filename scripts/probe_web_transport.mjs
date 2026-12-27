@@ -13,7 +13,7 @@ const nativeFetch = globalThis.fetch;
 const rows = [];
 for (let index = 0; index < count; index += 1) {
   const started = Date.now();
-  const row = { id: index, success: false, cart_response_lost: false, chat_response_lost: false, replays: 0 };
+  const row = { id: index, success: false, phase: "signup", cart_response_lost: false, chat_response_lost: false, replays: 0 };
   let cookie = "";
   globalThis.fetch = async (path, options = {}) => {
     const headers = new Headers(options.headers);
@@ -69,6 +69,7 @@ for (let index = 0; index < count; index += 1) {
       password: crypto.randomUUID(), city: "Bengaluru",
     }) });
     let reply = "", completions = 0, resets = 0;
+    row.phase = "chat";
     await streamChat({ message: "hello" }, (event, data) => {
       if (event === "reset") { reply = ""; resets += 1; }
       if (event === "delta") reply += data.text;
@@ -79,16 +80,19 @@ for (let index = 0; index < count; index += 1) {
     const saved = await api("/api/chat/latest");
     assert.equal(saved.messages.length, 2);
     assert.equal(reply.trim(), saved.messages[1].text.trim());
+    row.phase = "cart";
     await api("/api/cart/items", { method: "POST", body: JSON.stringify({ dish_id: "D0001" }) });
     const cart = await api("/api/cart");
     assert.equal(cart.items.length, 1);
     assert.equal(cart.items[0].quantity, 1);
     assert.equal(cart.total, 343);
     assert.ok(row.cart_response_lost && row.chat_response_lost && row.replays >= 2);
+    row.phase = "logout";
     await api("/api/auth/logout", { method: "POST" });
     await assert.rejects(api("/api/auth/profile"), (error) => error.status === 401);
     row.success = true;
-  } catch (error) { row.error = error.name; }
+    row.phase = "completed";
+  } catch (error) { row.error = error.name; row.message = error.message.slice(0, 200); }
   row.seconds = (Date.now() - started) / 1000;
   rows.push(row);
   console.log(JSON.stringify(row));

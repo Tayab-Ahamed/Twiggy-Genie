@@ -63,7 +63,7 @@ jobs:
         id: intents
         continue-on-error: true
         if: always() && steps.ready.outcome == 'success'
-        run: python scripts/eval.py "$ORIGIN" --output live-intents.json
+        run: python scripts/eval.py "$ORIGIN" --concurrency 1 --output live-intents.json
       - name: Verify complete state and disclose fixture conflicts
         if: always()
         run: |
