@@ -32,14 +32,18 @@ jobs:
       - name: Install Python dependencies
         run: python -m pip install -r requirements.txt
       - name: Wait for the exact release
+        id: ready
         run: |
           python - <<'PY'
-          import os, time, httpx
+          import os, re, time, httpx
           for _ in range(120):
               try:
                   r = httpx.get(os.environ['ORIGIN'] + '/health', timeout=15)
                   if r.status_code == 200 and r.headers.get('x-app-revision') == os.environ['EXPECTED_REVISION']:
-                      break
+                      shell = httpx.get(os.environ['ORIGIN'] + '/', timeout=15)
+                      assets = re.findall(r'(?:src|href)="(/assets/[^\"]+\.(?:css|js))"', shell.text)
+                      if len(assets) >= 2 and all(httpx.get(os.environ['ORIGIN'] + path, timeout=15).is_success for path in assets):
+                          break
               except httpx.HTTPError:
                   pass
               time.sleep(5)
@@ -47,14 +51,18 @@ jobs:
               raise SystemExit('The expected revision was not deployed.')
           PY
       - name: Verify safety and checkout
+        if: always() && steps.ready.outcome == 'success'
         run: python scripts/smoke_live.py "$ORIGIN" --genie-checkout
       - name: Verify official SDK and Inspector
+        if: always() && steps.ready.outcome == 'success'
         run: python scripts/verify_mcp_client.py "$ORIGIN" --inspector
       - name: Verify browser recovery after deliberate response loss
+        if: always() && steps.ready.outcome == 'success'
         run: node scripts/probe_web_transport.mjs "$ORIGIN" web-recovery.json 20
       - name: Run all original catalog intents
         id: intents
         continue-on-error: true
+        if: always() && steps.ready.outcome == 'success'
         run: python scripts/eval.py "$ORIGIN" --output live-intents.json
       - name: Verify complete state and disclose fixture conflicts
         if: always()

@@ -31,7 +31,9 @@ def claim(key, fingerprint, cookies, bearer):
             user_id=user_id, request_key=key, fingerprint=fingerprint,
             state="pending", expires_at=utcnow() + timedelta(minutes=10),
         ).on_conflict_do_nothing()
-        created = db.execute(statement).rowcount == 1
+        # INSERT rowcount is driver-dependent. RETURNING identifies the winner
+        # consistently on both Postgres and SQLite.
+        created = db.execute(statement.returning(RequestReceipt.request_key)).scalar_one_or_none() is not None
         receipt = db.get(RequestReceipt, (user_id, key))
         if receipt.fingerprint != fingerprint or as_utc(receipt.expires_at) <= utcnow():
             return user_id, JSONResponse({"detail": "Request key changed or expired. Check saved state before starting again."}, status_code=409)

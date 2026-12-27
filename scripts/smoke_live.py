@@ -35,7 +35,10 @@ def main(origin, genie_checkout=False):
         assert client.get("/health").raise_for_status().json()["ok"]
         html = client.get("/").raise_for_status().text
         assets = re.findall(r'(?:src|href)="(/assets/[^\"]+\.(?:css|js))"', html)
-        assert len(assets) >= 2 and all(client.get(path).is_success for path in assets)
+        assert len(assets) >= 2, "The HTML shell did not reference both frontend assets"
+        for path in assets:
+            response = client.get(path)
+            assert response.is_success, f"Frontend asset {path}: HTTP {response.status_code}"
         print("PASS health, app shell, JavaScript and CSS", flush=True)
 
         assert client.get("/api/auth/profile").status_code == 401
