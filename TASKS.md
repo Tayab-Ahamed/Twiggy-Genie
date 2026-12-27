@@ -40,3 +40,6 @@ The walkthrough release passes 88 Python and 13 frontend tests, including video 
 
 - [x] 19. Isolate synchronous database work from HTTP streaming, cancel disconnected chat workers, bound Postgres connections and avoid frozen connection reuse. Verify heartbeat and cancellation regressions.
 - [ ] 20. Repeat the complete live regression, review desktop/phone ordering and video playback, and publish release-specific evidence.
+
+- [x] 21. Persist authenticated request receipts; retrieve lost REST/MCP/chat results using the same key, preserve confirmation gates, and test that cart/order operations execute once.
+- [ ] 22. Verify the deployed release from an independent hosted runner, archive the complete reports, and repeat the browser/media checks.

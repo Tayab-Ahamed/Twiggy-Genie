@@ -137,6 +137,10 @@ function App() {
     setMessages((list) => list.concat([{ id: crypto.randomUUID(), role: "user", text }, { id: responseId, role: "assistant", text: "", trace: [] }]));
     try {
       await streamChat({ message: text, conversation_id: conversation }, (event, data) => {
+        if (event === "reset") {
+          setStreamState("Reconnecting to your saved request");
+          setMessages((list) => list.map((item) => item.id === responseId ? { ...item, text: "", trace: [], choices: [] } : item));
+        }
         if (event === "meta") setConversation(data.conversation_id);
         if (event === "delta") setMessages((list) => list.map((item) => item.id === responseId ? { ...item, text: item.text + data.text } : item));
         if (event === "tool") {

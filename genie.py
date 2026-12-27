@@ -87,10 +87,24 @@ async def _llm(messages: list[dict], tools: list[dict]) -> dict:
 
 
 async def _mcp_request(base_url: str, token: str, method: str, params: dict | None = None) -> dict:
+    request_key = uuid.uuid4().hex
     async with httpx.AsyncClient(timeout=TOOL_TIMEOUT) as client:
-        response = await client.post(f"{base_url.rstrip('/')}/mcp", headers={
-            "Authorization": f"Bearer {token}", "Accept": "application/json, text/event-stream",
-            "Content-Type": "application/json"}, json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}})
+        for attempt in range(3):
+            try:
+                response = await client.post(f"{base_url.rstrip('/')}/mcp", headers={
+                    "Authorization": f"Bearer {token}", "Accept": "application/json, text/event-stream",
+                    "Content-Type": "application/json", "Idempotency-Key": request_key},
+                    json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}})
+                if response.headers.get("x-request-state") == "pending":
+                    if attempt == 2:
+                        raise RuntimeError("A previous tool request is still processing. Check your saved cart before trying again.")
+                    await asyncio.sleep(1)
+                    continue
+                break
+            except httpx.RequestError:
+                if attempt == 2:
+                    raise
+                await asyncio.sleep(0.25 * (attempt + 1))
     response.raise_for_status()
     payload = response.json()
     if "error" in payload:

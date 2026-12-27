@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
@@ -164,11 +164,16 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+from request_receipts import RequestReceiptsMiddleware
+app.add_middleware(RequestReceiptsMiddleware)
 app.include_router(api_router)
 
 
 @app.get("/health")
-def health():
+def health(response: Response):
+    revision = os.getenv("VERCEL_GIT_COMMIT_SHA")
+    if revision:
+        response.headers["X-App-Revision"] = revision
     return {"ok": True}
 
 

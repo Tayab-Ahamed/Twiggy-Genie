@@ -55,12 +55,34 @@ test("a silent interrupted stream releases the reader without replaying it", { t
   assert.equal(cancelled, true);
 });
 
-test("a chat that never receives headers times out without sending twice", { timeout: 1000 }, async (t) => {
+test("an interrupted chat retries delivery with the same receipt key", { timeout: 1000 }, async (t) => {
   let calls = 0;
+  const keys = [];
   t.mock.method(globalThis, "fetch", (_path, options) => {
     calls += 1;
+    keys.push(options.headers["Idempotency-Key"]);
     return new Promise((_resolve, reject) => options.signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError"))));
   });
   await assert.rejects(streamChat({ message: "yes" }, () => {}, { connectionTimeoutMs: 10 }), /saved conversation/);
-  assert.equal(calls, 1);
+  assert.equal(calls, 2);
+  assert.ok(keys[0]);
+  assert.equal(keys[0], keys[1]);
+});
+
+test("retrieving a saved chat clears its partial response and keeps the request key", async (t) => {
+  const keys = [];
+  t.mock.method(globalThis, "fetch", async (_path, options) => {
+    keys.push(options.headers["Idempotency-Key"]);
+    const text = keys.length === 1 ? 'event: delta\ndata: {"text":"Partial"}\n\n'
+      : 'event: delta\ndata: {"text":"Saved reply"}\n\nevent: done\ndata: {}\n\n';
+    return new Response(text);
+  });
+  let reply = "";
+  await streamChat({ message: "yes" }, (event, data) => {
+    if (event === "reset") reply = "";
+    if (event === "delta") reply += data.text;
+  });
+  assert.equal(reply, "Saved reply");
+  assert.equal(keys.length, 2);
+  assert.equal(keys[0], keys[1]);
 });

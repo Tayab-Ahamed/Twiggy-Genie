@@ -1,11 +1,32 @@
 export async function streamChat(payload, onEvent, { connectionTimeoutMs = 20000, idleTimeoutMs = 20000 } = {}) {
+  const requestKey = crypto.randomUUID();
+  let failures = 0, pending = 0;
+  for (;;) {
+    try { return await attemptChat(payload, onEvent, requestKey, connectionTimeoutMs, idleTimeoutMs); }
+    catch (error) {
+      if (error.status === 202 && pending++ < 60) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        continue;
+      }
+      if (failures++ >= 1 || error.status || error.serverError) throw error;
+      onEvent("reset", {});
+    }
+  }
+}
+
+async function attemptChat(payload, onEvent, requestKey, connectionTimeoutMs, idleTimeoutMs) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), connectionTimeoutMs);
   try {
     const response = await fetch("/api/chat/stream", { method: "POST", credentials: "same-origin",
-      headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
+      headers: { "Content-Type": "application/json", "Accept": "text/event-stream", "Idempotency-Key": requestKey },
       body: JSON.stringify(payload), signal: controller.signal });
     clearTimeout(timer);
+    if (response.status === 202 && response.headers.get("X-Request-State") === "pending") {
+      const error = new Error("Your request is still processing. Check your saved conversation before sending again.");
+      error.status = 202;
+      throw error;
+    }
     if (!response.ok) {
       const error = new Error(response.status === 401 ? "Your session ended." : "The conversation could not be reached. Check your saved cart before trying again.");
       error.status = response.status;
@@ -45,7 +66,11 @@ export async function readChatStream(response, onEvent, { idleTimeoutMs = 20000 
         const raw = lines.filter((line) => line.startsWith("data: ")).map((line) => line.slice(6)).join("\n");
         if (!event || !raw) continue;
         const data = JSON.parse(raw);
-        if (event === "error") throw new Error(data.message || "The reply was interrupted.");
+        if (event === "error") {
+          const error = new Error(data.message || "The reply was interrupted.");
+          error.serverError = true;
+          throw error;
+        }
         if (event === "done") complete = true;
         onEvent(event, data);
         if (complete) return;
