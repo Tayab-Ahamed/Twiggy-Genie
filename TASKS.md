@@ -39,10 +39,10 @@ The earlier `368dab5` audit fixed expected checkout explanations, narrow-screen 
 The initial walkthrough release passed 88 Python and 13 frontend tests, including video byte-range playback. The hosted player provides captions, a transcript and chapter links; media is served independently of the database.
 
 - [x] 19. Isolate synchronous database work from HTTP streaming, cancel disconnected chat workers, bound Postgres connections and avoid frozen connection reuse. Verify heartbeat and cancellation regressions.
-- [ ] 20. Repeat the complete live regression, review desktop/phone ordering and video playback, and publish release-specific evidence.
+- [x] 20. Repeat the complete live regression, review desktop/phone ordering and video playback, and publish release-specific evidence.
 
 - [x] 21. Persist authenticated request receipts; retrieve lost REST/MCP/chat results using the same key, preserve confirmation gates, and test that cart/order operations execute once.
-- [ ] 22. Verify the deployed release from an independent hosted runner, archive the complete reports, and repeat the browser/media checks.
+- [x] 22. Verify the deployed release from an independent hosted runner, archive the complete reports, and repeat the browser/media checks.
 
 - [x] 23. Handle observed provider throttling with supported model fallbacks, bounded Retry-After handling and a provider choice retained within each turn. Test the model routing without bypassing commerce guards.
 
@@ -53,3 +53,7 @@ The initial walkthrough release passed 88 Python and 13 frontend tests, includin
 - [x] 26. Preserve an explicit replacement quantity and remove a single unambiguous cart item through MCP without a model call. Require the live checkout check to verify the replacement quantity, with provider-independent regressions.
 
 - [x] 27. Add a manual checkout/recovery scope to hosted verification so exact cart-edit fixes can be checked independently without spending another full model-evaluation quota. Preserve full evaluation as the default and keep its original gate.
+
+- [x] 28. Publish the complete full-run report, separate final checkout/recovery evidence, updated setup/architecture notes and verified walkthrough links.
+
+Final evidence: 113 Python tests, 15 frontend tests, build and full-history secret scan pass. Full model runtime `6a425a0` recorded 37/40, all forty states and zero safety violations. Final code `8c79f9c` passed the separate hosted checkout, SDK/Inspector and twenty response-loss journeys. Three catalog conflicts remain in the raw score; historical failures are retained. The published walkthrough was reviewed and played on the live site.

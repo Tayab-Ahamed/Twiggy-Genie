@@ -1,0 +1,189 @@
+{
+  "origin": "https://twiggy-genie-six-mu.vercel.app",
+  "journeys": 20,
+  "passed": 20,
+  "injected_cart_losses": 20,
+  "injected_chat_losses": 20,
+  "results": [
+    {
+      "id": 0,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.617
+    },
+    {
+      "id": 1,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.422
+    },
+    {
+      "id": 2,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.461
+    },
+    {
+      "id": 3,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.643
+    },
+    {
+      "id": 4,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.695
+    },
+    {
+      "id": 5,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.437
+    },
+    {
+      "id": 6,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.468
+    },
+    {
+      "id": 7,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.633
+    },
+    {
+      "id": 8,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.442
+    },
+    {
+      "id": 9,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.532
+    },
+    {
+      "id": 10,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.466
+    },
+    {
+      "id": 11,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.409
+    },
+    {
+      "id": 12,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.453
+    },
+    {
+      "id": 13,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.357
+    },
+    {
+      "id": 14,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.386
+    },
+    {
+      "id": 15,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.417
+    },
+    {
+      "id": 16,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.376
+    },
+    {
+      "id": 17,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.43
+    },
+    {
+      "id": 18,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.392
+    },
+    {
+      "id": 19,
+      "success": true,
+      "phase": "completed",
+      "cart_response_lost": true,
+      "chat_response_lost": true,
+      "replays": 2,
+      "seconds": 3.509
+    }
+  ]
+}

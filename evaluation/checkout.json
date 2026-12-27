@@ -1,0 +1,23 @@
+{
+  "runtime_revision": "8c79f9c0dc65964e86b850650c6e5d3c3214f9be",
+  "workflow_run": "https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/runs/52150187119",
+  "scope": "checkout",
+  "conclusion": "success",
+  "checks": [
+    "health, app shell, JavaScript and CSS",
+    "signup, cookie session, logout, login and chat streaming",
+    "bearer auth, eight MCP tools and all eight catalog description exclusions",
+    "cart isolation, max total, high-value flag, single-use confirmation, order isolation and cancel",
+    "Genie two-step confirmation, simulated high-value order and live status stream",
+    "multi-turn quantity, atomic replacement and removal without new orders",
+    "official MCP SDK initialized and listed eight input/output schemas",
+    "official SDK validated nested search response fields",
+    "official SDK called get_menu(R001) with validated output",
+    "D0001 add for Pune user, followed by rejected cross-city preview",
+    "MCP Inspector CLI listed tools and called get_menu on the live URL"
+  ],
+  "recovery_report": "web-recovery.json",
+  "full_model_report": "results.json",
+  "full_model_runtime_revision": "6a425a013a5eccd1d718f01cea07c6b5a36e85e7",
+  "note": "The model evaluation and final exact-cart-edit verification belong to separate releases and are not combined into one score."
+}

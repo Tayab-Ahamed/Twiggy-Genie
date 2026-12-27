@@ -23,8 +23,8 @@ FastAPI serves the no-store HTML shell, API, and MCP endpoints as one Vercel dep
 - Server-sent search events expose at most three menu choices through an explicit field whitelist. Names are rendered as text. Descriptions and raw tool payloads are not forwarded to the browser.
 - A menu Add button uses the exact dish ID through REST, just as the cart's quantity controls do. Both call the shared commerce service. The following review calls Genie, which uses MCP. All actions initiated by Genie's tool loop still use MCP.
 - Review buttons send the literal user message `yes` or `no`; they do not call place_order directly. High-value review remains a separate two-message flow enforced by Genie. Placement retains its database confirmation checks.
-- The browser accepts a streamed response only after its done event and closes the reader immediately rather than waiting for HTTP closure. On interruption it can reload saved state; it never automatically replays a mutation. Scrolling follows new content until the user deliberately scrolls back.
-- REST requests have a 20-second deadline through body parsing. Chat has separate 20-second connection and idle deadlines; heartbeat bytes reset the idle deadline. A lost or unreadable response releases busy controls and directs the customer to inspect saved state before repeating an action.
+- The browser accepts a streamed response only after its done event and closes the reader immediately rather than waiting for HTTP closure. On interruption it retrieves a saved response using the same authenticated request key, so delivery retries do not execute a mutation again. Scrolling follows new content until the user deliberately scrolls back.
+- REST requests have a 20-second deadline through body parsing. Chat has separate 20-second connection and idle deadlines; heartbeat bytes reset the idle deadline. A keyed request first attempts bounded delivery recovery; if it cannot retrieve a complete response, it releases busy controls and directs the customer to inspect saved state before repeating an action.
 - Order receipts are enriched from owned database orders, not invented from model text. Details and lifecycle tracking are available without waiting for a model call; cancellation uses the same service guard as MCP.
 
 ## Data model
@@ -76,7 +76,7 @@ The build copies the walkthrough player to `public/walkthrough.html` and its MP4
 
 ## Streaming and database isolation
 
-A chat request releases its authentication session before starting a worker. The worker owns a fresh SQLAlchemy session and runs the existing async model/MCP loop; the HTTP loop only streams events. Progress crosses threads using `call_soon_threadsafe`, rather than sharing an asyncio queue across threads. Disconnect cancellation is forwarded to the worker task and its session closes on exit. A 75-second turn budget bounds provider/tool waiting; no mutation is replayed automatically.
+A chat request releases its authentication session before starting a worker. The worker owns a fresh SQLAlchemy session and runs the existing async model/MCP loop; the HTTP loop only streams events. Progress crosses threads using `call_soon_threadsafe`, rather than sharing an asyncio queue across threads. Disconnect cancellation is forwarded to the worker task and its session closes on exit. A 75-second turn budget bounds provider/tool waiting. Accepted keyed requests finish within that original request and record their result; duplicate delivery attempts cannot execute them again.
 
 MCP token verification and status queries run in the thread pool. Each status read closes its database session before waiting for the next update. For Postgres, SQLAlchemy uses NullPool and Neon supplies server-side pooling. Driver connection timeout is ten seconds; TCP keepalive and a fifteen-second TCP user timeout bound broken sockets on the Linux host. This avoids retaining TCP sockets across frozen function instances. SQLite keeps its normal local configuration.
 
@@ -91,3 +91,11 @@ The browser reuses one key for a bounded delivery retry and clears partial chat 
 ## Provider capacity
 
 The configured primary model is tried first for each chat turn. A successful fallback is reused for the rest of that turn, avoiding repeated calls to a throttled primary. Gemini can fall back to 3.5 Flash-Lite; Groq can fall back to GPT-OSS 120B. Both names are configurable and an empty fallback setting disables it. GPT-OSS requests use low reasoning effort with a 2,048-token completion cap. Numeric Retry-After values up to ten seconds are respected; longer waits fall through to another configured model. The original 75-second turn budget remains authoritative. Keys from the same organization may share quotas and are not represented as additive capacity. All tool and order guardrails remain in application code.
+
+## Explicitly delegated meal choices
+
+When a customer says “get me” or “pick for me,” verified search results may authorize preparing a cart, but never placing an order. If the model stops at suggestions, one additional round requires an `add_to_cart` tool call using the provider's named-function choice. A prose promise is rejected rather than presented as a completed action. The normal shared commerce guards still validate the call, and preview/yes gates still control placement.
+
+This follow-through does not run for options-only/negative requests, explicit restaurant anchors or searches without matching dishes. A named dish must intersect the verified matches; the existing substitution guard checks the selected ID again. Tool schemas and the bounded eight-round loop remain unchanged. The named-function choice follows the [provider API contract](https://console.groq.com/docs/api-reference).
+
+Exact quantity follow-ups, replacements naming both dish IDs and an unambiguous single-item removal use a small direct intent path. They still call `view_cart` and `add_to_cart` through authenticated MCP, with the same commerce guards and a fresh preview after non-empty edits. An explicit replacement quantity wins; otherwise the old quantity is preserved. Ambiguous multi-item edits ask which item rather than guessing.

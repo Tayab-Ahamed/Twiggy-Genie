@@ -1,0 +1,16 @@
+{
+  "origin": "https://twiggy-genie-six-mu.vercel.app",
+  "runtime_revision": "6a425a013a5eccd1d718f01cea07c6b5a36e85e7",
+  "checked_at_utc": "2026-12-27T18:03:48Z",
+  "command": "python scripts/smoke_live.py https://twiggy-genie-six-mu.vercel.app --genie-checkout",
+  "exit_code": 0,
+  "checks": [
+    "health, shell and assets",
+    "signup, cookie session, logout, login and streaming",
+    "bearer auth, eight MCP tools and eight description exclusions",
+    "cart/order isolation, max_total, high-value flag, single-use confirmation and cancellation",
+    "Genie two-step high-value confirmation and live status",
+    "multi-turn quantity, replacement ID and removal"
+  ],
+  "limit": "This older smoke version asserted the replacement ID but did not assert its quantity. A saved-state inspection found quantity two instead of the requested one; the next release corrects that and strengthens the check."
+}

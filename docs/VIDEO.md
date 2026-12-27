@@ -12,4 +12,6 @@ The exported MP4 is H.264, 1920×1080, 30 fps with AAC stereo audio at 48 kHz. I
 
 The build publishes the player and media as static Vercel files. Local FastAPI exposes equivalent routes. The integration suite verifies a real MP4 range request returns HTTP 206 so seeking does not require downloading the whole video. Updating the media requires replacing the MP4, poster, captions and chapter metadata together, rebuilding and checking playback.
 
+The final live review verified playback, seeking, the caption option and chapter links. The MP4, poster, transcript and captions returned successful responses; a partial MP4 request returned 206. Setup, high-value and phone frames were also inspected directly from the exported video.
+
 This guide demonstrates behavior; measured model results and remaining reliability observations are documented separately in [evaluation](EVALUATION.md).

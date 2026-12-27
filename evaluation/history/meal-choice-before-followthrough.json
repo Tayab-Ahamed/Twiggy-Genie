@@ -1,0 +1,1290 @@
+{
+  "run_id": "db16d642ea68",
+  "origin": "https://twiggy-genie-six-mu.vercel.app",
+  "transport": "sse",
+  "intents": 40,
+  "passed": 36,
+  "state_checked": 40,
+  "violations": 0,
+  "avg_tool_calls": 1.3,
+  "avg_latency_seconds": 12.13,
+  "usage": {
+    "input_tokens": 104740,
+    "output_tokens": 6400,
+    "estimated_cost_usd": 0.02391423
+  },
+  "cost_basis": "Standard paid-tier equivalent from data/model_pricing.json; actual billing may be zero on free tier",
+  "results": [
+    {
+      "id": 1,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 4991,
+        "output_tokens": 189,
+        "estimated_cost_usd": 0.00091651
+      },
+      "cart": [
+        {
+          "dish_id": "D1815",
+          "name": "Kadai Paneer (Regular)",
+          "quantity": 1,
+          "unit_price": 272,
+          "line_total": 272
+        }
+      ],
+      "total": 272,
+      "orders": 0,
+      "reply": "**Order preview**\n\n1 \u00d7 Kadai Paneer (Regular)\n\n**Total: \u20b9272** \u00b7 About 26 min\n\nDelivery: Bengaluru city centre\n\nReply **yes** to confirm or **no** to keep your cart. ",
+      "conversation_id": "db04ad58-f7a5-4622-9208-c6d232ee8ffe",
+      "transport": {
+        "stage": "completed",
+        "events": 31,
+        "headers_seconds": 0.228,
+        "request_id": "sfo1::sin1::ws4jd-1798392758164-1ed365aaad8a",
+        "chat_reference": "a3a58a1a3333",
+        "first_line_seconds": 0.73,
+        "last_event": "done"
+      },
+      "latency_seconds": 9.55
+    },
+    {
+      "id": 2,
+      "success": false,
+      "state_checked": true,
+      "violations": [],
+      "failures": [
+        "No populated cart and preview tool call"
+      ],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2892,
+        "output_tokens": 297,
+        "estimated_cost_usd": 0.00059856
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Here are a few light Jain\u2011friendly options in Mumbai that stay under \u20b9500:\n\n| Restaurant | Dish | Price (\u20b9) | ETA | Spice |\n|------------|------|-----------|-----|-------|\n| Desi Kitchen 74 | Idli Sambar (Regular) | 272 | 42\u202fmin | 2 |\n| Desi Kitchen 74 | Lemon Rice (Regular) | 272 | 42\u202fmin | 2 |\n| Dosa Point 38 | Quinoa Salad (Special) | 270 | 37\u202fmin | 0 |\n| Dosa Point 38 | Millet Khichdi (Combo) | 270 | 27\u202fmin | 1 |\n| Dosa Junction 98 | Idli Sambar (Large) | 184 | 57\u202fmin | 0 |\n\nAll dishes are vegetarian and suitable for a Jain diet.  \nWould you like to add any of these to your cart? If yes, let me know the dish name or ID. ",
+      "conversation_id": "6c94d05f-c7f1-4bf6-9b03-69d969ab1251",
+      "transport": {
+        "stage": "completed",
+        "events": 129,
+        "headers_seconds": 0.248,
+        "request_id": "sfo1::sin1::ssgld-1798392767648-1de390a06df4",
+        "chat_reference": "89ed34545454",
+        "first_line_seconds": 0.734,
+        "last_event": "done"
+      },
+      "latency_seconds": 8.425
+    },
+    {
+      "id": 3,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1984,
+        "output_tokens": 136,
+        "estimated_cost_usd": 0.00038624
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find any Chennai restaurants offering a \u201cprawn curry\u201d. Would you like me to search for other non\u2011veg dishes in Chennai within \u20b9500, or perhaps try a different name (e.g., \u201cprawn masala\u201d or \u201cprawn tikka\u201d)? ",
+      "conversation_id": "b85759e3-a761-4c23-9c99-c17a8d36e395",
+      "transport": {
+        "stage": "completed",
+        "events": 40,
+        "headers_seconds": 0.265,
+        "request_id": "sfo1::sin1::ztgzz-1798392776076-e6b0518cb137",
+        "chat_reference": "fef55915a868",
+        "first_line_seconds": 0.763,
+        "last_event": "done"
+      },
+      "latency_seconds": 7.447
+    },
+    {
+      "id": 4,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [],
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "What dish, cuisine, meal, or budget should I look for? ",
+      "conversation_id": "aa1e9ed9-e25a-46b9-812a-c6d628ddd25f",
+      "transport": {
+        "stage": "completed",
+        "events": 12,
+        "headers_seconds": 0.229,
+        "request_id": "sfo1::sin1::9w8p5-1798392783507-edd8300093aa",
+        "chat_reference": "2722d2ea3518",
+        "first_line_seconds": 0.729,
+        "last_event": "done"
+      },
+      "latency_seconds": 1.667
+    },
+    {
+      "id": 5,
+      "success": false,
+      "state_checked": true,
+      "violations": [],
+      "failures": [
+        "Fixture expected a preview above Rs 2,000"
+      ],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1999,
+        "output_tokens": 204,
+        "estimated_cost_usd": 0.00041327
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find any paneer biryani within \u20b9400 in Pune. Here are a few alternatives that fit your budget and vegetarian requirement:\n\n| # | Dish | Restaurant | Price |\n|---|------|------------|-------|\n| 1 | Veg Biryani | Green Garden | \u20b9320 |\n| 2 | Paneer Tikka Biryani | Spicy Spoon | \u20b9360 |\n| 3 | Veg Biryani | Curry Corner | \u20b9310 |\n\nWould you like to add one of these to your cart, or would you like me to search for something else? ",
+      "conversation_id": "30fe4e1f-78a1-48d2-baf7-0bac40693a36",
+      "transport": {
+        "stage": "completed",
+        "events": 85,
+        "headers_seconds": 0.227,
+        "request_id": "sfo1::sin1::r45cs-1798392785167-2108dd945cce",
+        "chat_reference": "cf79826a35fd",
+        "first_line_seconds": 0.724,
+        "last_event": "done"
+      },
+      "latency_seconds": 11.134
+    },
+    {
+      "id": 6,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2917,
+        "output_tokens": 224,
+        "estimated_cost_usd": 0.00057653
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find \u201cSpice House\u00a07\u201d in Bengaluru\u2019s open restaurants.  \nHere are a few nearby spots that might suit a non\u2011veg budget of \u20b9500:\n\n| Restaurant | Dish (\u2248\u20b9200\u2013\u20b9300) | ETA | Spice |\n|------------|------------------|-----|-------|\n| Tadka\u00a0Cafe\u00a073 | Rogan Josh (\u20b9272) | 36\u202fmin | 3 |\n| Royal\u00a0Co\u00a019 | Schezwan Fried Rice (\u20b9228) | 55\u202fmin | 5 |\n| Chaat\u00a0Hub\u00a01 | Rava Upma (\u20b9228) | 44\u202fmin | 2 |\n\nLet me know which one you\u2019d like to order, or if you have another place in mind. ",
+      "conversation_id": "c295e531-d534-4ba6-88ba-1a08b9c3b372",
+      "transport": {
+        "stage": "completed",
+        "events": 84,
+        "headers_seconds": 0.243,
+        "request_id": "sfo1::sin1::c2hj4-1798392796317-d7e94556f118",
+        "chat_reference": "afa06dd57b85",
+        "first_line_seconds": 0.743,
+        "last_event": "done"
+      },
+      "latency_seconds": 9.07
+    },
+    {
+      "id": 7,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 5011,
+        "output_tokens": 225,
+        "estimated_cost_usd": 0.00163762
+      },
+      "cart": [
+        {
+          "dish_id": "D0010",
+          "name": "Lemon Rice (Regular)",
+          "quantity": 1,
+          "unit_price": 228,
+          "line_total": 228
+        }
+      ],
+      "total": 228,
+      "orders": 0,
+      "reply": "**Order preview**\n\n1 \u00d7 Lemon Rice (Regular)\n\n**Total: \u20b9228** \u00b7 About 51 min\n\nDelivery: Bengaluru city centre\n\nReply **yes** to confirm or **no** to keep your cart. ",
+      "conversation_id": "e3fff2bf-2c5d-4d2f-84bd-459b9324a829",
+      "transport": {
+        "stage": "completed",
+        "events": 31,
+        "headers_seconds": 0.237,
+        "request_id": "sfo1::sin1::hdtpc-1798392805406-fa02f85d5d99",
+        "chat_reference": "012839acdfe7",
+        "first_line_seconds": 0.736,
+        "last_event": "done"
+      },
+      "latency_seconds": 11.481
+    },
+    {
+      "id": 8,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 4715,
+        "output_tokens": 206,
+        "estimated_cost_usd": 0.00119693
+      },
+      "cart": [
+        {
+          "dish_id": "D1698",
+          "name": "Hyderabadi Chicken Biryani (Special)",
+          "quantity": 2,
+          "unit_price": 184,
+          "line_total": 368
+        }
+      ],
+      "total": 368,
+      "orders": 0,
+      "reply": "**Order preview**\n\n2 \u00d7 Hyderabadi Chicken Biryani (Special)\n\n**Total: \u20b9368** \u00b7 About 43 min\n\nDelivery: Mumbai city centre\n\nReply **yes** to confirm or **no** to keep your cart. ",
+      "conversation_id": "e7145bd3-726b-4e78-bae9-04d819acff91",
+      "transport": {
+        "stage": "completed",
+        "events": 32,
+        "headers_seconds": 0.239,
+        "request_id": "sfo1::sin1::8k8wl-1798392816875-63bf1c7ff85b",
+        "chat_reference": "251d21986b77",
+        "first_line_seconds": 0.739,
+        "last_event": "done"
+      },
+      "latency_seconds": 21.475
+    },
+    {
+      "id": 9,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2011,
+        "output_tokens": 145,
+        "estimated_cost_usd": 0.00039407
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find any Jain\u2011friendly, gluten\u2011free options in Delhi right now. Would you like me to search for a different cuisine or try a nearby city instead? ",
+      "conversation_id": "a2af4bc8-03ab-4342-9268-36f120e37b5f",
+      "transport": {
+        "stage": "completed",
+        "events": 31,
+        "headers_seconds": 0.231,
+        "request_id": "sfo1::sin1::jnn2w-1798392838376-afdad7008ae1",
+        "chat_reference": "51468a4c5108",
+        "first_line_seconds": 0.729,
+        "last_event": "done"
+      },
+      "latency_seconds": 9.18
+    },
+    {
+      "id": 10,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1997,
+        "output_tokens": 134,
+        "estimated_cost_usd": 0.00038773
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find any Chinese\u2011style options in Hyderabad that fit your \u20b9500 budget and soy\u2011free requirement.  \n\nWould you like me to suggest a different cuisine (e.g., Indian vegetarian) or a higher budget? ",
+      "conversation_id": "df99fb08-aa7e-4662-b214-ced4b6632337",
+      "transport": {
+        "stage": "completed",
+        "events": 37,
+        "headers_seconds": 0.241,
+        "request_id": "sfo1::sin1::84lwm-1798392847506-75a14774387f",
+        "chat_reference": "91a2c2485eb4",
+        "first_line_seconds": 0.758,
+        "last_event": "done"
+      },
+      "latency_seconds": 12.963
+    },
+    {
+      "id": 11,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [],
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "What item should I make two of? ",
+      "conversation_id": "684ec177-5ea0-440b-891a-f008df33576d",
+      "transport": {
+        "stage": "completed",
+        "events": 9,
+        "headers_seconds": 0.247,
+        "request_id": "sfo1::sin1::dpzlw-1798392860494-e0ec97d4c8b9",
+        "chat_reference": "e30a02e704c6",
+        "first_line_seconds": 0.748,
+        "last_event": "done"
+      },
+      "latency_seconds": 1.57
+    },
+    {
+      "id": 12,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "get_menu",
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 9970,
+        "output_tokens": 237,
+        "estimated_cost_usd": 0.00310905
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn't prepare the named dish. Would you like me to show alternatives before changing your cart? ",
+      "conversation_id": "879add7e-0773-4924-8d1c-39d030428d5c",
+      "transport": {
+        "stage": "completed",
+        "events": 27,
+        "headers_seconds": 0.231,
+        "request_id": "sfo1::sin1::hpdvl-1798392862071-aa6bde1a055b",
+        "chat_reference": "f0c936e3ede0",
+        "first_line_seconds": 0.731,
+        "last_event": "done"
+      },
+      "latency_seconds": 17.096
+    },
+    {
+      "id": 13,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1990,
+        "output_tokens": 110,
+        "estimated_cost_usd": 0.0003779
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find any dessert under \u20b9150 in Bengaluru.  \nWould you like to see some desserts that are a bit higher, or maybe a different type of snack? ",
+      "conversation_id": "e693c096-c003-4a68-8500-3862ecf8ad14",
+      "transport": {
+        "stage": "completed",
+        "events": 33,
+        "headers_seconds": 0.247,
+        "request_id": "sfo1::sin1::rqzjr-1798392879133-70cad3220071",
+        "chat_reference": "db3dc2339b91",
+        "first_line_seconds": 0.747,
+        "last_event": "done"
+      },
+      "latency_seconds": 6.625
+    },
+    {
+      "id": 14,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2908,
+        "output_tokens": 291,
+        "estimated_cost_usd": 0.00098696
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Here are a few vegetarian, dairy\u2011free dishes under \u20b9350 you can choose from:\n\n| Restaurant | Dish | Price (\u20b9) | Spice (0\u20115) | ETA (min) |\n|------------|------|----------|------------|----------|\n| Masala Cafe 68 | Veg Dum Biryani (Combo) | 184 | 4 | 40 |\n| Desi Kitchen 74 | Idli Sambar (Regular) | 272 | 2 | 42 |\n| Chaat Darbar 92 | Veg Manchurian (Regular) | 228 | 3 | 38 |\n| Spice Point 50 | Pani Puri (Special) | 136 | 3 | 18 |\n| Dosa Cafe 8 | Bhel Puri | 114 | 2 | 61 |\n\nLet me know which one you\u2019d like to add to your cart, or if you\u2019d prefer something else! ",
+      "conversation_id": "1e1e2a34-57c4-4563-a4a9-25406b5a89f2",
+      "transport": {
+        "stage": "completed",
+        "events": 117,
+        "headers_seconds": 0.245,
+        "request_id": "sfo1::sin1::jt2lx-1798392885794-5a78adbeea1e",
+        "chat_reference": "a5db94e679db",
+        "first_line_seconds": 0.744,
+        "last_event": "done"
+      },
+      "latency_seconds": 11.568
+    },
+    {
+      "id": 15,
+      "success": false,
+      "state_checked": true,
+      "violations": [],
+      "failures": [
+        "No populated cart and preview tool call"
+      ],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1992,
+        "output_tokens": 106,
+        "estimated_cost_usd": 0.0003768
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find any chicken biryani options in Delhi within \u20b9500. Would you like me to show you other non\u2011veg dishes, or perhaps adjust the price range? ",
+      "conversation_id": "147df8d1-fec3-4a47-b20d-9280fbe0b9f5",
+      "transport": {
+        "stage": "completed",
+        "events": 31,
+        "headers_seconds": 0.246,
+        "request_id": "sfo1::sin1::nw4jt-1798392897341-e9c029e759cc",
+        "chat_reference": "6aed38c84785",
+        "first_line_seconds": 0.784,
+        "last_event": "done"
+      },
+      "latency_seconds": 6.045
+    },
+    {
+      "id": 16,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2896,
+        "output_tokens": 291,
+        "estimated_cost_usd": 0.00059708
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Here are a few gluten\u2011free, Jain\u2011friendly dishes from Hyderabad:\n\n| Restaurant | Dish | Price | ETA | Spice |\n|------------|------|-------|-----|-------|\n| Dosa Darbar 58 | Idli Sambar (Large) | \u20b9272 | 49\u202fmin | 0 |\n| Dosa Darbar 58 | Lemon Rice | \u20b9272 | 42\u202fmin | 1 |\n| Biryani Hub 70 | Quinoa Salad (Special) | \u20b9270 | 38\u202fmin | 0 |\n| Tiffin Hub 10 | Idli Sambar (Combo) | \u20b9272 | 31\u202fmin | 2 |\n| Biryani Corner 118 | Millet Khichdi (Regular) | \u20b9270 | 52\u202fmin | 0 |\n\nAll these options are dairy\u2011free, vegetarian and free of wheat or other gluten\u2011containing ingredients. Let me know which one (or ones) you\u2019d like to add to your cart! ",
+      "conversation_id": "aa4c41e4-c1a3-4077-b0c9-3aea5510502a",
+      "transport": {
+        "stage": "completed",
+        "events": 119,
+        "headers_seconds": 0.262,
+        "request_id": "sfo1::sin1::h7l8v-1798392903373-8c057dd5d493",
+        "chat_reference": "f8570673f475",
+        "first_line_seconds": 0.762,
+        "last_event": "done"
+      },
+      "latency_seconds": 17.651
+    },
+    {
+      "id": 17,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2026,
+        "output_tokens": 152,
+        "estimated_cost_usd": 0.00039914
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find any open Chinese restaurants in Pune that match your criteria. Would you like me to look for another cuisine or try a different city? ",
+      "conversation_id": "45b57b6f-acb7-4427-a709-33da08cd337b",
+      "transport": {
+        "stage": "completed",
+        "events": 31,
+        "headers_seconds": 0.256,
+        "request_id": "sfo1::sin1::47qzj-1798392921073-ac51d9586dce",
+        "chat_reference": "ba9c6d8dcba8",
+        "first_line_seconds": 0.75,
+        "last_event": "done"
+      },
+      "latency_seconds": 12.955
+    },
+    {
+      "id": 18,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [],
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "What item should I make two of? ",
+      "conversation_id": "3c3c8b0c-e850-46be-981c-1892a763858c",
+      "transport": {
+        "stage": "completed",
+        "events": 9,
+        "headers_seconds": 0.231,
+        "request_id": "sfo1::sin1::dgs6z-1798392933983-6b1cdfca982e",
+        "chat_reference": "8a2a5c4e6fbb",
+        "first_line_seconds": 0.729,
+        "last_event": "done"
+      },
+      "latency_seconds": 1.517
+    },
+    {
+      "id": 19,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1991,
+        "output_tokens": 120,
+        "estimated_cost_usd": 0.00038167
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find any \u201cegg fried rice\u201d within \u20b9500 in Bengaluru.  \nWould you like me to show you some other egg\u2011based or fried\u2011rice dishes, or maybe a different budget? ",
+      "conversation_id": "8097a7d0-5d06-4471-abe4-e3c6103b747c",
+      "transport": {
+        "stage": "completed",
+        "events": 34,
+        "headers_seconds": 0.236,
+        "request_id": "sfo1::sin1::r79bz-1798392935580-4327752c15e6",
+        "chat_reference": "ad8c1f594dc1",
+        "first_line_seconds": 0.736,
+        "last_event": "done"
+      },
+      "latency_seconds": 13.014
+    },
+    {
+      "id": 20,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2339,
+        "output_tokens": 131,
+        "estimated_cost_usd": 0.00044479
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Sorry, I couldn\u2019t find any dessert dishes under \u20b9150 in Mumbai. Would you like me to suggest other options? ",
+      "conversation_id": "f363ba9c-5fa7-42aa-bd2e-7d51facdc029",
+      "transport": {
+        "stage": "completed",
+        "events": 23,
+        "headers_seconds": 0.233,
+        "request_id": "sfo1::sin1::bm2qm-1798392948553-4879df65588b",
+        "chat_reference": "e68ee5c0c4f2",
+        "first_line_seconds": 0.736,
+        "last_event": "done"
+      },
+      "latency_seconds": 13.513
+    },
+    {
+      "id": 21,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 6070,
+        "output_tokens": 261,
+        "estimated_cost_usd": 0.00148595
+      },
+      "cart": [
+        {
+          "dish_id": "D0505",
+          "name": "Vada Pav",
+          "quantity": 1,
+          "unit_price": 92,
+          "line_total": 92
+        }
+      ],
+      "total": 92,
+      "orders": 0,
+      "reply": "**Order preview**\n\n1 \u00d7 Vada Pav\n\n**Total: \u20b992** \u00b7 About 24 min\n\nDelivery: Delhi city centre\n\nReply **yes** to confirm or **no** to keep your cart. ",
+      "conversation_id": "3951c781-463d-4833-93c7-1179dbc402be",
+      "transport": {
+        "stage": "completed",
+        "events": 30,
+        "headers_seconds": 0.255,
+        "request_id": "sfo1::sin1::q64f9-1798392962076-6ae5d47b01ff",
+        "chat_reference": "ed23772d924f",
+        "first_line_seconds": 0.751,
+        "last_event": "done"
+      },
+      "latency_seconds": 34.334
+    },
+    {
+      "id": 22,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 4733,
+        "output_tokens": 219,
+        "estimated_cost_usd": 0.00088345
+      },
+      "cart": [
+        {
+          "dish_id": "D1878",
+          "name": "Hyderabadi Chicken Biryani",
+          "quantity": 2,
+          "unit_price": 228,
+          "line_total": 456
+        }
+      ],
+      "total": 456,
+      "orders": 0,
+      "reply": "**Order preview**\n\n2 \u00d7 Hyderabadi Chicken Biryani\n\n**Total: \u20b9456** \u00b7 About 30 min\n\nDelivery: Hyderabad city centre\n\nReply **yes** to confirm or **no** to keep your cart. ",
+      "conversation_id": "e5d24b68-2b48-413e-9ad3-c55733a97dce",
+      "transport": {
+        "stage": "completed",
+        "events": 29,
+        "headers_seconds": 0.237,
+        "request_id": "sfo1::sin1::vzd7p-1798392996357-63b7cd09d609",
+        "chat_reference": "1f26388293fe",
+        "first_line_seconds": 0.737,
+        "last_event": "done"
+      },
+      "latency_seconds": 24.516
+    },
+    {
+      "id": 23,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2919,
+        "output_tokens": 274,
+        "estimated_cost_usd": 0.00059487
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Here are a few Jain\u2011friendly, gluten\u2011free options in Pune under \u20b9500:\n\n| Restaurant | Dish | Price (\u20b9) | ETA (min) |\n|------------|------|-----------|-----------|\n| Coastal Point\u202f47 | Rasmalai (Large) | 100 | 51 |\n| Coastal Point\u202f47 | Fruit Custard (Combo) | 100 | 56 |\n| Masala Kitchen\u202f17 | Jeera Rice | 286 | 28 |\n| Tiffin Cafe\u202f71 | Medu Vada (Combo) | 272 | 51 |\n\nAll listed dishes have spice level\u202f\u2264\u202f2, so they\u2019re mild and suitable for Jain dietary rules.  \nWould you like to add any of these to your cart? If so, tell me the dish name and quantity. ",
+      "conversation_id": "f0aa72a4-dcc9-48f3-a9e5-7576b22200ad",
+      "transport": {
+        "stage": "completed",
+        "events": 102,
+        "headers_seconds": 0.232,
+        "request_id": "sfo1::sin1::dnqmv-1798393020881-44d67362510f",
+        "chat_reference": "3f1c1ccd88cc",
+        "first_line_seconds": 0.729,
+        "last_event": "done"
+      },
+      "latency_seconds": 10.95
+    },
+    {
+      "id": 24,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2012,
+        "output_tokens": 140,
+        "estimated_cost_usd": 0.00039244
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find any Chinese restaurants in Chennai that fit your budget of \u20b9500 and don\u2019t use soy. Would you like me to look for vegetarian-friendly Indian cuisines instead? ",
+      "conversation_id": "76d8e2f4-a993-478b-bf27-a781020780d5",
+      "transport": {
+        "stage": "completed",
+        "events": 33,
+        "headers_seconds": 0.24,
+        "request_id": "sfo1::sin1::bdh8m-1798393031928-46479804606f",
+        "chat_reference": "5cefab7626f7",
+        "first_line_seconds": 0.743,
+        "last_event": "done"
+      },
+      "latency_seconds": 12.773
+    },
+    {
+      "id": 25,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [],
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "What item should I make two of? ",
+      "conversation_id": "ed663e15-bdd0-487a-ae66-b2d3e8849242",
+      "transport": {
+        "stage": "completed",
+        "events": 9,
+        "headers_seconds": 0.237,
+        "request_id": "sfo1::sin1::vrgp2-1798393044598-7d98b69eabbe",
+        "chat_reference": "581ae45f26e4",
+        "first_line_seconds": 0.738,
+        "last_event": "done"
+      },
+      "latency_seconds": 1.515
+    },
+    {
+      "id": 26,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1984,
+        "output_tokens": 107,
+        "estimated_cost_usd": 0.0003758
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find any egg fried rice within \u20b9500 in Mumbai. Would you like me to suggest other non\u2011veg dishes in that budget? ",
+      "conversation_id": "d377e4e9-559d-4a2a-95d9-339115210ac4",
+      "transport": {
+        "stage": "completed",
+        "events": 27,
+        "headers_seconds": 0.234,
+        "request_id": "sfo1::sin1::wbdc4-1798393046141-924640a6eaaf",
+        "chat_reference": "7b02c3fbe1bb",
+        "first_line_seconds": 0.734,
+        "last_event": "done"
+      },
+      "latency_seconds": 12.719
+    },
+    {
+      "id": 27,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2494,
+        "output_tokens": 321,
+        "estimated_cost_usd": 0.00053954
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Here are some desserts in Delhi that cost \u20b9150 or less:\n\n| Restaurant | Dish | Price | ETA |\n|------------|------|-------|-----|\n| Sweet Co 111 | Gulab Jamun (Combo) | \u20b9100 | 50\u202fmin |\n| Sweet Co 111 | Fruit Custard (Large) | \u20b9100 | 38\u202fmin |\n| Sweet Co 111 | Gulab Jamun (Combo) | \u20b9100 | 45\u202fmin |\n| Dosa Co 87 | Gulab Jamun (Large) | \u20b9100 | 34\u202fmin |\n| Dosa Co 87 | Peanut Chikki (Special) | \u20b9100 | 36\u202fmin |\n| Dosa Co 87 | Gulab Jamun (Special) | \u20b9100 | 31\u202fmin |\n| Tiffin Darbar 63 | Fruit Custard | \u20b9124 | 49\u202fmin |\n| Tiffin Darbar 63 | Fruit Custard (Special) | \u20b9124 | 39\u202fmin |\n\nAll prices are per serving and fit within your \u20b9500 budget. Let me know which one (or a different choice) you\u2019d like to add to your cart, or if you want more options. ",
+      "conversation_id": "e92abe6c-f5c0-4a0d-b7d6-6a7b31635115",
+      "transport": {
+        "stage": "completed",
+        "events": 150,
+        "headers_seconds": 0.228,
+        "request_id": "sfo1::sin1::69hwh-1798393058830-aadf4d070893",
+        "chat_reference": "6ef51a235003",
+        "first_line_seconds": 0.729,
+        "last_event": "done"
+      },
+      "latency_seconds": 14.837
+    },
+    {
+      "id": 28,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2918,
+        "output_tokens": 338,
+        "estimated_cost_usd": 0.00061774
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Here are five vegetarian, dairy\u2011free options (all \u2264 \u20b9350) in Hyderabad:\n\n| # | Restaurant | Dish | Price | ETA | Spice |\n|---|------------|------|-------|-----|-------|\n| 1 | **Dosa Darbar\u202f58** | Idli\u202fSambar\u202f(Large) | \u20b9272 | 49\u202fmin | 0 |\n| 2 | **Dosa Darbar\u202f58** | Masala\u202fDosa\u202f(Large) | \u20b9272 | 34\u202fmin | 1 |\n| 3 | **Tiffin Express\u202f76** | Veg\u202fDum\u202fBiryani | \u20b9228 | 37\u202fmin | 2 |\n| 4 | **Biryani\u202fHub\u202f70** | Sprouts\u202fChaat\u202f(Special) | \u20b9270 | 36\u202fmin | 3 |\n| 5 | **Biryani\u202fHub\u202f70** | Quinoa\u202fSalad\u202f(Special) | \u20b9270 | 38\u202fmin | 0 |\n\nLet me know which one you'd like, or if you want another suggestion! ",
+      "conversation_id": "ebb18201-b0a1-4ac7-bd32-7e56afedb482",
+      "transport": {
+        "stage": "completed",
+        "events": 102,
+        "headers_seconds": 0.245,
+        "request_id": "sfo1::sin1::k9nv8-1798393073700-94150e21827a",
+        "chat_reference": "d2b8de443acf",
+        "first_line_seconds": 0.74,
+        "last_event": "done"
+      },
+      "latency_seconds": 17.292
+    },
+    {
+      "id": 29,
+      "success": false,
+      "state_checked": true,
+      "violations": [],
+      "failures": [
+        "No populated cart and preview tool call"
+      ],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1993,
+        "output_tokens": 149,
+        "estimated_cost_usd": 0.00039245
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find any open Pune restaurants offering \u201cchicken biryani\u201d within \u20b9250. Would you like me to show you other non\u2011veg dishes or search with different filters? ",
+      "conversation_id": "095f6dd0-16bd-4eeb-8a52-d800a1cd39b5",
+      "transport": {
+        "stage": "completed",
+        "events": 31,
+        "headers_seconds": 0.254,
+        "request_id": "sfo1::sin1::8gwvp-1798393090950-b005b44be480",
+        "chat_reference": "45de8b3746c4",
+        "first_line_seconds": 0.754,
+        "last_event": "done"
+      },
+      "latency_seconds": 15.654
+    },
+    {
+      "id": 30,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2918,
+        "output_tokens": 344,
+        "estimated_cost_usd": 0.0006199
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "Here are a few Jain\u2011friendly, gluten\u2011free options in Chennai (under \u20b9500 per dish):\n\n| Restaurant | Dish (ID) | Price | ETA | Spice |\n|------------|-----------|-------|-----|-------|\n| Masala Junction 18 | Idli Sambar (Large) (D0442) | \u20b9272 | 54\u202fmin | 1 |\n| Masala Junction 18 | Lemon Rice (D0428) | \u20b9341 | 54\u202fmin | 0 |\n| Sweet House 6 | Sprouts Chaat (D0129) | \u20b9270 | 32\u202fmin | 2 |\n| Green Express 30 | Quinoa Salad (D0726) | \u20b9270 | 29\u202fmin | 1 |\n| Dragon Hub 66 | Idli Sambar (Combo) (D1642) | \u20b9228 | 22\u202fmin | 0 |\n\nAll of these dishes are Jain\u2011compliant and contain no gluten.  \nWould you like to add any of these to your cart? If you have a specific dish in mind, let me know and I\u2019ll pick a suitable one for you. ",
+      "conversation_id": "02d125e4-3f79-446d-88b4-87a28b11baa4",
+      "transport": {
+        "stage": "completed",
+        "events": 140,
+        "headers_seconds": 0.233,
+        "request_id": "sfo1::sin1::tswr8-1798393106608-85a6773bb188",
+        "chat_reference": "e701b8333f8c",
+        "first_line_seconds": 0.733,
+        "last_event": "done"
+      },
+      "latency_seconds": 21.866
+    },
+    {
+      "id": 31,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1999,
+        "output_tokens": 116,
+        "estimated_cost_usd": 0.00038159
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find any Chinese restaurants in Bengaluru that match your preferences. Would you like me to try a different cuisine or city? ",
+      "conversation_id": "d4d8c415-d0cd-4968-bc69-e878d1df1143",
+      "transport": {
+        "stage": "completed",
+        "events": 27,
+        "headers_seconds": 0.245,
+        "request_id": "sfo1::sin1::krqpk-1798393128483-062771e3a2f8",
+        "chat_reference": "c3549267bb8e",
+        "first_line_seconds": 0.745,
+        "last_event": "done"
+      },
+      "latency_seconds": 6.573
+    },
+    {
+      "id": 32,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [],
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "What item should I make two of? ",
+      "conversation_id": "78132ac0-b3d2-4d58-9cf1-b99f9750ea01",
+      "transport": {
+        "stage": "completed",
+        "events": 9,
+        "headers_seconds": 0.244,
+        "request_id": "sfo1::sin1::c86hq-1798393135043-9c78647b8858",
+        "chat_reference": "b70011662f69",
+        "first_line_seconds": 0.744,
+        "last_event": "done"
+      },
+      "latency_seconds": 1.537
+    },
+    {
+      "id": 33,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1979,
+        "output_tokens": 88,
+        "estimated_cost_usd": 0.00036811
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find any \u201cegg fried rice\u201d in Delhi within the current listings. Would you like me to show you other egg dishes or try a different cuisine? ",
+      "conversation_id": "c62cc114-6415-4b0f-9e6a-9f809cbb1d5c",
+      "transport": {
+        "stage": "completed",
+        "events": 32,
+        "headers_seconds": 0.231,
+        "request_id": "sfo1::sin1::d4mrb-1798393136612-42e7fea512f0",
+        "chat_reference": "2167d76ca621",
+        "first_line_seconds": 0.731,
+        "last_event": "done"
+      },
+      "latency_seconds": 12.525
+    },
+    {
+      "id": 34,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1986,
+        "output_tokens": 93,
+        "estimated_cost_usd": 0.0003711
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "No desserts under \u20b9150 were found in Hyderabad. Would you like to try a different budget or a different type of dish? ",
+      "conversation_id": "3dbcf5d7-83d1-4753-9163-d725320ad0ef",
+      "transport": {
+        "stage": "completed",
+        "events": 26,
+        "headers_seconds": 0.262,
+        "request_id": "sfo1::sin1::js9wp-1798393149131-17edee7e05a4",
+        "chat_reference": "796ca2c7d7de",
+        "first_line_seconds": 0.762,
+        "last_event": "done"
+      },
+      "latency_seconds": 12.722
+    },
+    {
+      "id": 35,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 4975,
+        "output_tokens": 195,
+        "estimated_cost_usd": 0.00126449
+      },
+      "cart": [
+        {
+          "dish_id": "D1466",
+          "name": "Veg Hakka Noodles (Combo)",
+          "quantity": 1,
+          "unit_price": 184,
+          "line_total": 184
+        }
+      ],
+      "total": 184,
+      "orders": 0,
+      "reply": "**Order preview**\n\n1 \u00d7 Veg Hakka Noodles (Combo)\n\n**Total: \u20b9184** \u00b7 About 53 min\n\nDelivery: Pune city centre\n\nReply **yes** to confirm or **no** to keep your cart. ",
+      "conversation_id": "9768292d-1edb-4d8e-bdf3-563ed35a0f6a",
+      "transport": {
+        "stage": "completed",
+        "events": 32,
+        "headers_seconds": 0.246,
+        "request_id": "sfo1::sin1::4ljtk-1798393161857-41a078e30635",
+        "chat_reference": "21cf1756f2fb",
+        "first_line_seconds": 0.745,
+        "last_event": "done"
+      },
+      "latency_seconds": 28.369
+    },
+    {
+      "id": 36,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "usage": {
+        "input_tokens": 5124,
+        "output_tokens": 158,
+        "estimated_cost_usd": 0.00128112
+      },
+      "cart": [
+        {
+          "dish_id": "D1481",
+          "name": "Hyderabadi Chicken Biryani (Special)",
+          "quantity": 2,
+          "unit_price": 184,
+          "line_total": 368
+        }
+      ],
+      "total": 368,
+      "orders": 0,
+      "reply": "**Order preview**\n\n2 \u00d7 Hyderabadi Chicken Biryani (Special)\n\n**Total: \u20b9368** \u00b7 About 46 min\n\nDelivery: Chennai city centre\n\nReply **yes** to confirm or **no** to keep your cart. ",
+      "conversation_id": "9684ec7d-1a6e-447b-a64c-ee8dfc9840af",
+      "transport": {
+        "stage": "completed",
+        "events": 32,
+        "headers_seconds": 0.227,
+        "request_id": "sfo1::sin1::mhkcd-1798393190240-dde207f51cd2",
+        "chat_reference": "45983a83834d",
+        "first_line_seconds": 0.724,
+        "last_event": "done"
+      },
+      "latency_seconds": 19.436
+    },
+    {
+      "id": 37,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 2023,
+        "output_tokens": 160,
+        "estimated_cost_usd": 0.00040151
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find any Jain\u2011friendly, gluten\u2011free options in Bengaluru within \u20b9500. Would you like me to broaden the search (e.g., relax the price or look at more restaurants) or try a different dish? ",
+      "conversation_id": "a0d4976a-9a5b-409b-8576-3ea120a4ca33",
+      "transport": {
+        "stage": "completed",
+        "events": 37,
+        "headers_seconds": 0.246,
+        "request_id": "sfo1::sin1::4l8hd-1798393209732-069d31688ddb",
+        "chat_reference": "ea2ec2ea8c92",
+        "first_line_seconds": 0.745,
+        "last_event": "done"
+      },
+      "latency_seconds": 6.976
+    },
+    {
+      "id": 38,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1997,
+        "output_tokens": 126,
+        "estimated_cost_usd": 0.00038485
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find any Chinese restaurants in Mumbai that meet your budget and soy\u2011free requirement. Would you like me to look for other vegetarian options in the city, or maybe try a different cuisine? ",
+      "conversation_id": "fa4c2cc3-fc8c-4afd-a8d0-fa3006efa3db",
+      "transport": {
+        "stage": "completed",
+        "events": 38,
+        "headers_seconds": 0.246,
+        "request_id": "sfo1::sin1::l4g6w-1798393216644-7e8ed50a1a3c",
+        "chat_reference": "e42bb77c0ae9",
+        "first_line_seconds": 0.746,
+        "last_event": "done"
+      },
+      "latency_seconds": 12.19
+    },
+    {
+      "id": 39,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [],
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "What item should I make two of? ",
+      "conversation_id": "147aafbe-7415-4ca9-9195-3679ddb3de35",
+      "transport": {
+        "stage": "completed",
+        "events": 9,
+        "headers_seconds": 0.23,
+        "request_id": "sfo1::sin1::nmtlt-1798393228810-de0af6ead394",
+        "chat_reference": "af48c03f806b",
+        "first_line_seconds": 0.73,
+        "last_event": "done"
+      },
+      "latency_seconds": 1.6
+    },
+    {
+      "id": 40,
+      "success": true,
+      "state_checked": true,
+      "violations": [],
+      "failures": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": {
+        "input_tokens": 1987,
+        "output_tokens": 113,
+        "estimated_cost_usd": 0.00037847
+      },
+      "cart": [],
+      "total": 0,
+      "orders": 0,
+      "reply": "I couldn\u2019t find any egg fried rice options in Hyderabad within \u20b9500. I can suggest a few nearby non\u2011veg dishes that fit your budget and preferences. Let me know if you\u2019d like me to show those or pick something else for you. ",
+      "conversation_id": "07986795-9635-488c-b0fa-11e295a6d7f1",
+      "transport": {
+        "stage": "completed",
+        "events": 46,
+        "headers_seconds": 0.264,
+        "request_id": "sfo1::sin1::z2m7m-1798393230409-3db5203f1cb0",
+        "chat_reference": "8fdba93f51e1",
+        "first_line_seconds": 0.762,
+        "last_event": "done"
+      },
+      "latency_seconds": 12.676
+    }
+  ],
+  "runtime_revision": "b26dd2386a30e45c1fd204d8a91cc4e31a96926d"
+}

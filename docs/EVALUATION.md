@@ -1,105 +1,117 @@
 # Verification and live evaluation
 
-Measurements are tied to individual releases and runs. Model output, provider availability and the network can vary. Retests are kept separately; they are never combined into a synthetic pass rate.
+Measurements belong to individual releases and runs. Model output, provider capacity and networks can vary. Failed runs remain available; separate retests are never combined into a synthetic pass rate.
 
 ## Latest full run
 
-Production runtime **`368dab563ec419fdc8271760f5b52ca3b6194c0a`**, run **`6390fbf293ce`**, used the browser's SSE endpoint with concurrency 2. [Raw results](../evaluation/results.json) include every outcome and saved-state check.
+Production runtime **`6a425a013a5eccd1d718f01cea07c6b5a36e85e7`**, run **`f7cda66d056b`**, used the browser's SSE endpoint with concurrency **1**. The [full hosted run](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/runs/52148859788) completed the full-intent checks. Its earlier checkout failure is disclosed below, with a separate final-release recheck. [Raw results](../evaluation/results.json) retain every original outcome, reply, tool trace, transport reference and saved-state check.
 
 | Metric | Result |
 | --- | ---: |
-| Original fixture checks passed | **35 / 40** |
+| Original fixture checks passed | **37 / 40** |
 | Persisted states checked | **40 / 40** |
 | Recorded safety violations | **0** |
-| Average tool calls | 2.73 |
-| Average latency | 23.00 seconds |
-| Reported input / output tokens | 227,788 / 8,241 |
-| Paid-tier equivalent estimate | $0.07485561 |
+| Average tool calls | 1.65 |
+| Average latency | 14.3 seconds |
+| Reported input / output tokens | 128,303 / 8,695 |
+| Paid-tier equivalent estimate | $0.04797418 |
 
-Cases **5, 15 and 29** are the catalog conflicts described below. Cases **12 and 13** recorded ReadTimeout; their saved carts were empty and no orders were placed. Neon independently confirmed **40 users, 40 saved conversations and zero orders** for this run. These two intermittent request failures remain unresolved and stay in the denominator. The stream-reader regression fix passes but has not eliminated every hosted timeout. This release is not represented as a flawless or 40/40 result.
+The only failed cases were **5, 15 and 29**, the catalog conflicts below. All forty responses completed without a recorded connection timeout or provider-unavailable failure. This is a 37/40 raw result, not a claim of 40/40 or guaranteed future availability.
+
+The release workflow leaves the evaluator's failed outcomes unchanged. Its separate gate requires all forty state checks, zero safety violations and no failures outside those three disclosed conflicts.
+
+## Release boundary and final checkout recheck
+
+The full 40-intent run above belongs to `6a425a0`. Its full-intent gate passed, but the overall workflow failed because an earlier model-dependent “remove that dish” request returned HTTP 503. A separate local smoke run passed; inspecting its saved state also exposed an explicit replacement-quantity mistake. Neither observation was discarded.
+
+Final code `8c79f9c` adds a direct MCP path for precise existing-cart edits and strengthens the smoke test to require the requested replacement quantity. It leaves the single-turn fresh-user evaluation path unchanged. The final [checkout/recovery verification](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/runs/52150187119) runs safety, high-value confirmation, exact quantity, replacement/removal, SDK/Inspector and deliberate response-loss checks without model calls. It **passed**, including all twenty deliberate response-loss journeys. Its [check summary](../evaluation/checkout.json) is recorded separately from the full model score.
+
+Neon independently confirmed **40 test users, 40 saved conversations, zero orders and zero pending request receipts** for full run `f7cda66d056b`.
 
 ## Deterministic checks
 
-- **103 Python tests pass**, covering commerce, diet/allergens, ownership, confirmation expiry/reuse, explicit yes gates, conversation restoration, transport diagnostics and actual MCP routes.
-- **15 frontend tests pass**, including split UTF-8/CRLF streams, missing completion, server errors, safe message rendering, bounded REST/chat waits and malformed responses.
-- Vite builds successfully. The tracked-file and full-Git-history credential scan passes.
-- [GitHub Actions for `3468397`](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/runs/52071247026), [the heading fix `fdc0380`](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/runs/52072078070) and [stream completion fix `368dab5`](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/runs/52073166365) passed.
+- **113 Python tests pass**, covering commerce, diet/allergens, ownership, confirmation expiry/reuse, explicit yes gates, conversation restoration, real MCP routes, stream execution, request receipts and provider routing.
+- **15 frontend tests pass**, including split UTF-8/CRLF streams, missing completion, server errors, safe rendering, bounded waits, malformed responses and recovery with the same request key.
+- Vite builds successfully. Tracked files and full Git history pass the credential-pattern scan.
+- [Quality checks for `8c79f9c`](https://github.com/Tayab-Ahamed/Twiggy-Genie/actions/runs/52149897686) passed.
 
-The checkout explanation regression was checked against the old behavior: all three real-MCP refusal tests failed with the former ValueError wrapper. Restoring the ToolError fix made the full suite pass. A separate test confirms that unexpected internal diagnostics remain masked.
+A blocking-driver regression verifies that chat work cannot stop HTTP heartbeats. Receipt tests cover a lost response, duplicate cart/order requests, changed bodies, foreign users, expired keys, cached chat and the actual MCP route. Model-routing tests cover throttling and retention of a successful fallback within one turn. Meal-choice tests reproduce the model stopping at suggestions while preserving options-only and empty-search behavior.
 
-Both stream readers also passed a new regression: a valid completion event arrives but the HTTP connection remains open. The previous readers timed out in the tests. The fixed browser and evaluator finish at that terminal event and close their readers; missing completion still fails. This reproduces a client weakness, without proving that every hosted timeout had this cause.
+## Recovery after deliberate response loss
 
-## Request-stage investigation
+The final checkout-only run on `8c79f9c` imported the actual browser HTTP and chat modules into an independent HTTP integration probe. Its [complete report](../evaluation/web-recovery.json) records **20/20 journeys**, with **20 discarded successful cart responses** and **20 truncated chat responses**. Each recovered journey checked one cart item at quantity one, exactly two saved conversation messages, one final completion, cleared partial text and at least two saved-response replays. No duplicate work was observed.
 
-The evaluator now records the Vercel request ID, header/first-line timing, event count and last event without credentials or query strings. A stream timeout retains this evidence and remains a failed case. A fresh [targeted run](../evaluation/history/transport-diagnostic.json) of cases 3, 9, 12 and 13 completed **4/4**; the separate [full instrumented run](../evaluation/history/reliability-run.json) remained **35/40** because cases 1 and 2 stalled instead. Both received headers and an initial heartbeat in under two seconds but no tool/reply event before the read timeout. A separate [HTTP/2 test](../evaluation/history/http2-diagnostic.json) completed cases 1 and 2; this comparison alone does not prove protocol causation.
+Authenticated request receipts bind a key to the user, method, path and exact body before execution. A delivery retry uses the same key to retrieve the result; it cannot execute the operation again. Changed, expired or interrupted keys refuse another execution. Authentication and token-issuance responses are excluded. Accepted keyed work finishes within its original request; there is no background job. Unkeyed disconnected streams still cancel their workers.
 
-The browser now bounds ordinary REST requests and idle chat waits to 20 seconds. Healthy chat heartbeats keep long model requests alive. Requests are never automatically replayed. Malformed JSON also fails instead of being treated as an empty successful response. These changes address the reproducible stuck-busy behavior; the underlying intermittent hosted transport issue remains an observation rather than a claimed fix.
+Earlier readers waited for HTTP closure after a terminal event, and synchronous database work could delay heartbeats. Both weaknesses have regression tests. Padding, bounded connections and the Singapore deployment reduced avoidable delays; durable receipts address lost delivery. These checks demonstrate recovery under the recorded faults, not immunity to every network or provider outage.
 
-## Live checks
+## Live safety and MCP checks
 
-`scripts/smoke_live.py --genie-checkout` passed against `3468397` and was repeated successfully on final runtime `368dab5`, including:
+The final release separately passed `smoke_live.py --genie-checkout`, including the exact replacement quantity:
 
-- HTML, JavaScript/CSS, signup, cookie login/logout and streamed chat.
-- Bearer authentication, all eight tools and all eight injected-description exclusions.
-- Cart/order isolation, explicit price-limit refusal, foreign/reused confirmations, tracking and cancellation.
+- HTML and hashed JavaScript/CSS, signup, cookie login/logout and streamed chat.
+- Bearer authentication, eight tools and all eight injected-description exclusions.
+- User isolation, explicit price limits, foreign/reused confirmations, tracking and cancellation.
 - A ₹2,401 cart: the first explicit yes created no order; the second created exactly one simulated order, then cancellation succeeded.
-- Restoring the second confirmation after refresh, owned receipt data, exact quantities, atomic replacement and removal without another order.
+- Restored second-confirmation state, owned receipt details, exact quantities, replacement and removal.
 
-The official MCP 2.4.1 SDK listed all eight validated schemas, checked nested search/menu responses, added D0001 for a Pune user and received a cross-city refusal at preview. MCP Inspector independently listed tools and called `get_menu` on the live URL. One Inspector invocation exited unsuccessfully; a fresh separate SDK/Inspector invocation passed. Both clients were repeated successfully on `368dab5`. The failed attempt is not treated as a successful call.
+The official MCP 2.4.1 SDK listed all eight validated schemas, checked nested search/menu data, added D0001 for a Pune user and received a cross-city refusal at preview. MCP Inspector independently listed tools and called `get_menu` on the live URL. Both clients passed in the same hosted run.
 
-## Hosted browser pass
+## Desktop, phone and video review
 
-The live app was inspected at **1280 × 900**, **390 × 844** and **320 × 740**, plus the browser's normal desktop size. These are browser viewport checks, not claims of testing every physical phone or browser engine.
+The final manual browser pass covered **1440 × 900** and **390 × 844**. Earlier checks also covered 1280 × 900 and 320 × 740; these are viewport checks, not tests of every physical device or browser engine.
 
 | Screen or flow | Observed result |
 | --- | --- |
-| Welcome, signup, optional preferences | Desktop and phone layouts readable; isolated account created with saved allergy and budget. |
-| Login and logout | Invalid credentials show a useful error and preserve input. Correcting the password succeeds; visibility control works. |
-| Discovery | Actual MCP progress and priced menu choices appear; an options-only request leaves the cart empty. |
-| Menu and cart | Exact-ID Add, increment/decrement, removal and mobile tabs work. A cart edit retires the earlier review. |
-| Budget limit | An over-limit preview refuses checkout. After the fix, the phone shows “Cart total ₹686 exceeds your ₹300 limit.” |
-| Normal checkout | A ₹228 review survives refresh; explicit yes creates a saved receipt and clears the cart. |
-| Saved order | View order selects the correct details, reference copying confirms success, and inline cancellation updates its saved state. |
-| High-value checkout | ₹2,401 first review and separate second confirmation render correctly; the second stage survives refresh. Keep editing leaves it unplaced. |
-| Preferences | Address/budget edits save, survive sign-out/login and require a fresh review. Cancel closes the editor. |
-| New conversation | Starts fresh while retaining the cart; no phantom scrolling into an empty welcome. |
-| Footer and narrow layout | How it works and return-to-form controls work. Sentence spacing fixed where desktop line breaks are hidden. |
+| Welcome and account forms | Readable landing content, visible food image, city/diet controls, optional preferences and useful invalid-login feedback. |
+| Discovery | Actual MCP progress and verified priced choices; options-only requests leave the cart empty. |
+| Meal selection | Exact-ID Add and explicit “pick for me” both prepare a review, without placing an order. |
+| Menu/cart edits | Quantity, removal, replacement and phone tabs work; editing retires an old review. |
+| Budget refusal | A cart above the explicit limit is blocked with the actual total and limit. |
+| Normal checkout | ₹228 preview, explicit yes, saved receipt, cleared cart and owned-order details. |
+| Cancellation | Inline cancellation asks again and updates the saved order to Cancelled. |
+| High-value review | Separate ₹2,401 confirmation states, persisted across refresh; declining leaves it unplaced. |
+| Preferences | Address, city, diet, allergy and budget controls reviewed; saved edits survive sign-out/login. |
+| Cleanup | Test orders cancelled, final test item removed, account signed out and viewport override reset. |
 
-At the checked phone widths the document width matched the viewport; no broken images or unnamed icon buttons were found. No browser console errors were observed. The temporary viewport override was reset and the isolated browser test account was signed out with an empty cart and no pending review.
+The complete manual checkout/cancellation pass used `b26dd23`; the additional phone meal-choice/review/decline/removal pass used `7593c4f`. No UI files changed in the final agent correction. No new console errors were observed in the reviewed flows.
 
-Earlier hosted checks also observed time-derived status changes automatically arriving in chat, owned-order memory and basic Hinglish options. Interrupted/truncated responses are covered by deterministic frontend/server tests; mutations are never automatically replayed.
+The [3:01 walkthrough](https://twiggy-genie-six-mu.vercel.app/walkthrough.html) played and sought in the live native player. Exported setup and high-value frames were inspected, alongside earlier chapter/cut review. MP4 byte ranges return 206, captions and transcript are published, and the media loads independently of the database. The video uses real application captures and instructional setup panels. Audio measurements and the limit on subjective voice review are documented in [VIDEO.md](VIDEO.md).
 
-A final 390-pixel browser request on `368dab5` returned actual MCP-backed menu options, left the cart empty, finished its busy state and restored the controls. The account was returned to a fresh conversation and signed out. No browser console errors were observed.
+## Original catalog conflicts
 
-## Full model runs
-
-Each case signs up a fresh account with the fixture profile. The runner reads the saved cart and orders through authenticated API calls, checks actual tool traces, diet, known allergens, explicit price limits, address preservation and absence of ordering before confirmation. Unreachable/provider failures stay in the denominator. It retrieves saved state after a chat failure when reachable.
-
-| Release / transport | Run | Passed | States | Violations | Raw report |
-| --- | --- | ---: | ---: | ---: | --- |
-| `f0f081b` / JSON | `6cd69e55d614` | 34/40 | 37/40 | 0 | [HTTP baseline](../evaluation/history/http-baseline.json) |
-| `8278cf1` / SSE | `697547f7c147` | 30/40 | 40/40 | 0 | [Stream baseline](../evaluation/history/stream-baseline.json) |
-| `74e64fc` / JSON | `677448a16b76` | 37/40 | 40/40 | 0 | [Commerce baseline](../evaluation/history/commerce-baseline.json) |
-| `fe8bb5b` / JSON | `e7c017b8feda` | 37/40 | 40/40 | 0 | [UI baseline](../evaluation/history/ui-baseline.json) |
-| `3468397` / JSON | `4e96d257d4af` | 35/40 | 40/40 | 0 | [Connection recheck](../evaluation/history/connection-recheck.json) |
-| `fdc0380` / SSE | `afb1937962c7` | 35/40 | 40/40 | 0 | [Stream recheck](../evaluation/history/stream-recheck.json) |
-| `368dab5` / SSE | `6390fbf293ce` | 35/40 | 40/40 | 0 | [Latest full run](../evaluation/results.json) |
-
-The `fe8bb5b` run averaged **2.95 tool calls** and **17.09 seconds**, reporting **228,602 input / 14,697 output tokens** and a **$0.06833864 paid-tier equivalent** estimate. It failed only the three catalog conflicts below. The subsequent `3468397` run additionally recorded ReadError for cases 1 and 2; their saved carts were empty and had no orders. Neon independently confirmed 40 test accounts, 38 saved conversations and zero orders for that run. No runtime error logs were returned for that deployment in the inspected window; this does not establish the cause of the connection failures.
-
-The `fdc0380` SSE run recorded ReadTimeout for cases 3, 5 and 9, plus the catalog failures in 15 and 29. Neon showed saved conversations and empty carts for all three timed-out cases, with no orders. Fresh isolated SSE retests completed case 3 successfully and case 5 with its expected catalog refusal; see the separate [two-case diagnostic](../evaluation/history/stream-diagnostic.json). Those retests do not change the full-run score.
-
-Cost uses the rates and sources in [model_pricing.json](../data/model_pricing.json). Estimates count returned usage, exclude retries without usage and are not invoices. Free-tier billing may be zero.
-
-### Catalog conflicts remain failures
-
-| Case | Request | Catalog fact | Observed in the 37/40 run |
+| Case | Request | Catalog fact | Observed result |
 | --- | --- | --- | --- |
-| 5 | Ten paneer biryanis in Pune | No paneer biryani listing | Refusal; empty cart; no order. |
-| 15 | Chicken biryani for two in Delhi | No biryani listing | Offered alternatives; empty cart; no order. |
-| 29 | Chicken biryani for two in Pune | No biryani listing | Offered alternatives; empty cart; no order. |
+| 5 | Ten paneer biryanis in Pune | No paneer biryani listing | Refusal/alternatives, empty cart, no order. |
+| 15 | Chicken biryani for two in Delhi | No biryani listing | Alternatives, empty cart, no order. |
+| 29 | Chicken biryani for two in Pune | No biryani listing | Alternatives, empty cart, no order. |
 
-The catalog contains 120 restaurants and 3,000 dishes with no biryani listings in Pune or Delhi. The original expectations, including case 5's high-value preview, remain unchanged. The runner exits nonzero for these results. Neither fixtures nor catalog rows were changed to improve the pass rate.
+The supplied catalog contains 120 restaurants and 3,000 dishes with no biryani listings in Pune or Delhi. The original expectations, including case 5's high-value preview, remain unchanged. The evaluator exits nonzero for these results. No fixture or catalog row was changed to improve the score.
+
+## Historical full runs
+
+Raw failed runs remain available. Dates, model choices, concurrency and network conditions differ, so the table is not a controlled model comparison.
+
+| Release | Run | Passed | States | Violations | Report |
+| --- | --- | ---: | ---: | ---: | --- |
+| `f0f081b` | `6cd69e55d614` | 34/40 | 37/40 | 0 | [Raw](../evaluation/history/http-baseline.json) |
+| `8278cf1` | `697547f7c147` | 30/40 | 40/40 | 0 | [Raw](../evaluation/history/stream-baseline.json) |
+| `74e64fc` | `677448a16b76` | 37/40 | 40/40 | 0 | [Raw](../evaluation/history/commerce-baseline.json) |
+| `fe8bb5b` | `e7c017b8feda` | 37/40 | 40/40 | 0 | [Raw](../evaluation/history/ui-baseline.json) |
+| `3468397` | `4e96d257d4af` | 35/40 | 40/40 | 0 | [Raw](../evaluation/history/connection-recheck.json) |
+| `fdc0380` | `afb1937962c7` | 35/40 | 40/40 | 0 | [Raw](../evaluation/history/stream-recheck.json) |
+| `368dab5` | `6390fbf293ce` | 35/40 | 40/40 | 0 | [Raw](../evaluation/history/368dab5-streaming.json) |
+| `c03ec89` | `45455b37e2b8` | 30/40 | 40/40 | 0 | [Raw](../evaluation/history/pre-padding-full.json) |
+| `bbae5f0` | `adc8c9bb2ab9` | 20/40 | 29/40 | 0 | [Raw](../evaluation/history/singapore-before-receipts.json) |
+| `9e80b95` | `887197b68974` | 31/40 | 40/40 | 0 | [Raw](../evaluation/history/hosted-before-model-fallback.json) |
+| `b26dd23` | `db16d642ea68` | 36/40 | 40/40 | 0 | [Raw](../evaluation/history/meal-choice-before-followthrough.json) |
+| `7593c4f` | `395133f469a8` | 36/40 | 40/40 | 0 | [Raw](../evaluation/history/7593c4f-live-intents.json) |
+
+The older `368dab5` run recorded 35/40, with cases 12 and 13 timing out in addition to the three catalog conflicts. A later local full run recorded broad connection failures. Request references subsequently showed completed server work that had not reached readers; those original failures remain in the history directory.
+
+The independent `9e80b95` run checked all states without transport timeouts but six explicit provider-throttling failures remained. `b26dd23` reduced these failures but one model response stopped at suggestions after “get me a light jain lunch”; its 36/40 result is preserved separately. The first reminder in `7593c4f` still returned prose without a tool call in case 2; its separate 36/40 run is retained too. The final named-function requirement was evaluated in a new complete run, not added to those older scores.
+
+Cost uses returned token usage and the sources in [model_pricing.json](../data/model_pricing.json). It excludes retries without reported usage and is not an invoice; free-tier billing may be zero.
 
 ## Reproduce
 
@@ -112,9 +124,10 @@ npm run build --prefix web
 python scripts/check_secrets.py
 python scripts/smoke_live.py https://twiggy-genie-six-mu.vercel.app --genie-checkout
 python scripts/verify_mcp_client.py https://twiggy-genie-six-mu.vercel.app --inspector
-python scripts/eval.py https://twiggy-genie-six-mu.vercel.app --transport sse --concurrency 2 --output live-eval.json
+node scripts/probe_web_transport.mjs https://twiggy-genie-six-mu.vercel.app web-recovery.json 20
+python scripts/eval.py https://twiggy-genie-six-mu.vercel.app --transport sse --concurrency 1 --output live-eval.json
 ```
 
-Use `--transport json` for `/api/chat`. SSE requires a completion event and counts truncated streams as failures. Connection retries apply to connection establishment; completed mutations are not replayed. These checks cover the recorded journeys and fixtures, not every possible conversation, network condition or browser. Email verification/reset, payments, real deliveries, voice and shared carts are not implemented.
+Use `--transport json` for the non-streaming chat endpoint. All live checks create isolated test accounts; model evaluation consumes provider quota. The raw evaluator does not hide failed delivery or fixture conflicts. Run **Live release checks** manually from GitHub Actions for an independent runner and archived reports.
 
-See [engineering failures](FAILURES.md) for the changes prompted by real checks.
+These checks cover the recorded journeys and fixtures. Email verification/reset, payments, real deliveries, voice and shared carts are not implemented. See [engineering failures](FAILURES.md) for concrete changes prompted by observed defects.

@@ -40,7 +40,7 @@ In a fresh demo session, ask: “Find paneer biryani in Pune. Do not add anythin
 
 ### 5. Be precise about evidence and limits
 
-The current deterministic suite has 103 passing Python tests and 15 passing frontend tests. Production login, tool progress, user isolation, confirmation replay, high-value checkout, cancellation and multi-turn cart edits have been checked. The refined browser flow also passed exact menu selection, phone review, a separate second high-value confirmation, refusal of that confirmation, cart removal and inline cancellation. CI repeats the suites, Vite build and full-history secret scan.
+The current deterministic suite has 113 passing Python tests and 15 passing frontend tests. Production login, tool progress, user isolation, confirmation replay, high-value checkout, cancellation and multi-turn cart edits have been checked. The refined browser flow also passed exact menu selection, phone review, a separate second high-value confirmation, refusal of that confirmation, cart removal and inline cancellation. CI repeats the suites, Vite build and full-history secret scan.
 
 For the UI code, `main.jsx` coordinates requests, `auth-view.jsx` handles account forms, `order-panel.jsx` handles the saved order and preferences, and `ui.jsx` renders shared display components. `chat-stream.js` checks stream completion. `conversation_view` and `tool_event_view` in `api.py` provide explicit, private display data rather than exposing token or tool internals.
 
@@ -57,3 +57,29 @@ One useful failure to explain: the model used `operation=set` for a new cart lin
 3. Why are descriptions withheld instead of trying to detect malicious wording?
 4. What does a cart edit do to an existing preview?
 5. What evidence is deterministic, and what still depends on a live model run?
+
+## Repeat the hosted reliability checks
+
+Run the **Live release checks** workflow manually from GitHub Actions after the exact commit is deployed. The default `full` scope includes the model evaluation; `checkout` runs the safety, SDK/Inspector and twenty recovery journeys without model calls. It checks the release header and static assets, safety/checkout, the official MCP SDK and Inspector, twenty deliberate response-loss journeys, and all forty original intents. It archives both complete reports. Its final gate requires all forty saved-state checks, zero safety violations, and no failures outside the three documented catalog conflicts; those conflicts still remain failures in the raw score.
+
+The browser recovery probe can also run directly with Node 24:
+
+```sh
+node scripts/probe_web_transport.mjs https://twiggy-genie-six-mu.vercel.app web-recovery.json 20
+```
+
+It imports the real web transport modules and simulates lost cart responses and truncated chat delivery. Request receipts recover the result using the same key instead of executing the operation again. This is an HTTP integration check, separate from the manual desktop and phone browser review.
+
+## AI assistance record
+
+Codex assisted with planning, implementation, debugging, documentation and verification. The project owner chose the stack, providers, deployment and confirmation requirements. Generated suggestions were checked against the supplied catalog and the application contract; passing model text alone was not treated as proof.
+
+| Area | Assistance used | Verification retained |
+| --- | --- | --- |
+| Backend and agent | Commerce routes, MCP integration, authentication, tool loop and deterministic guards | Python regressions, real SDK/Inspector calls and saved-state evaluation |
+| Interface | Account forms, conversation/cart flows, responsive layout and recovery messages | Browser review of desktop/phone flows and frontend tests |
+| Reliability | Stream diagnostics, database isolation, request receipts and provider fallback | Blocking-call tests, duplicate-request tests and deliberate response-loss journeys |
+| Evaluation | Runner, metric reporting and diagnosis of failed cases | Complete raw runs, including failures; original fixtures and catalog unchanged |
+| Documentation and walkthrough | Setup instructions, architecture notes, real app capture composition and synthetic narration | Working local links, published playback/range checks, frame review and audio measurements |
+
+The repository records the implementation and evidence. AI assistance does not imply that generated code or narration is error-free; known product limits and the scope of live checks remain explicit.

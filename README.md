@@ -48,9 +48,9 @@ Orders above ₹2,000 ask for a **second explicit confirmation stating the total
 - Applies vegetarian, non-vegetarian, Jain and eggetarian preferences, saved allergies and additional allergies mentioned in the conversation.
 - Supports additions, exact quantities, replacements and removal, with one restaurant per cart.
 - Keeps chat, cart, preferences, confirmation state and orders in Postgres. Remembers only the signed-in user's recent non-cancelled orders.
-- Streams replies and real tool progress, displays verified menu choices, and recovers saved state after an interrupted response without replaying an order.
+- Streams replies and real tool progress, displays verified menu choices, and retrieves saved responses after a dropped connection without executing the action twice.
 - Provides live status updates, saved item details, reference copying and cancellation. Status advances from elapsed time without a background worker.
-- Uses Gemini first and configured Groq keys as fallback. Supports English and Hinglish requests.
+- Uses Gemini first, with configured Gemini/Groq model fallbacks and bounded quota handling. Supports English and Hinglish requests.
 
 ## How it works
 
@@ -155,16 +155,16 @@ npm run build --prefix web
 python scripts/check_secrets.py
 python scripts/smoke_live.py https://twiggy-genie-six-mu.vercel.app --genie-checkout
 python scripts/verify_mcp_client.py https://twiggy-genie-six-mu.vercel.app --inspector
-python scripts/eval.py https://twiggy-genie-six-mu.vercel.app --transport json --concurrency 2 --output live-eval.json
+python scripts/eval.py https://twiggy-genie-six-mu.vercel.app --transport sse --concurrency 1 --output live-eval.json
 ```
 
-The deterministic suite passes **103 Python tests and 15 frontend tests**. CI runs those suites, the frontend build and a tracked-file/full-history credential scan on pushes and pull requests. Live checks run separately because they consume model quota and create isolated accounts.
+The deterministic suite passes **113 Python tests and 15 frontend tests**. CI runs those suites, the frontend build and a tracked-file/full-history credential scan on pushes and pull requests. Live checks run separately because they consume model quota and create isolated accounts.
 
 Release-specific live results, raw reports, browser checks and known failures are documented in [docs/EVALUATION.md](docs/EVALUATION.md). The evaluator checks persisted cart/order state and actual tool traces, not just convincing reply text. Original expectations remain unchanged, including three requests for biryani absent from the requested cities. A partial result is never presented as a perfect pass.
 
-The latest full streaming run passed **35/40**, checked **all 40 persisted states** and recorded **zero safety violations**. Three cases conflict with the catalog and two had intermittent request timeouts. Those timeouts remain unresolved; earlier JSON runs reached 37/40, and all runs remain available separately. The live checkout suite, official MCP SDK and Inspector checks pass.
+The latest complete streaming evaluation passed **37/40**, checked **all 40 persisted states** and recorded **zero safety violations or connection failures**. The three failed fixtures request biryani absent from the requested cities; the original expectations and failures remain visible. Twenty deliberate cart/chat response-loss journeys also recovered without duplicate work. Exact release IDs, a separate checkout failure and its final-release recheck are recorded in [evaluation](docs/EVALUATION.md).
 
-The SDK/Inspector check obtains a fresh token without printing it, lists all eight tools and calls the live service. Inspector uses its `v1-latest` maintenance tag for Node 24 compatibility. The evaluator also supports `--transport sse` for the browser's streaming endpoint; truncated streams count as failures and completed mutations are never automatically replayed.
+The SDK/Inspector check obtains a fresh token without printing it, lists all eight tools and calls the live service. Inspector uses its `v1-latest` maintenance tag for Node 24 compatibility. The evaluator also supports `--transport sse` for the browser's streaming endpoint; truncated streams count as failures. The browser and Genie can retry response delivery with the same durable request key; this cannot execute a completed cart change or order again.
 
 ## Deploy to Vercel and Neon
 
@@ -184,6 +184,7 @@ The build copies hashed assets to Vercel's static directory. HTML is served with
 | `commerce.py`, `guardrails.py` | Shared ordering operations and deterministic policy checks. |
 | `genie.py` | Bounded model/tool loop, confirmation gates and provider fallback. |
 | `models.py`, `db.py`, `data/` | Persistent state, database setup and seed catalog. |
+| `chat_execution.py`, `request_receipts.py` | Non-blocking stream execution and durable response recovery. |
 | `web/src/` | Account forms, chat, cart, saved orders and responsive styles. |
 | `tests/`, `scripts/`, `evaluation/` | Regression tests, repeatable live checks and raw measurements. |
 | `docs/` | Evaluation evidence, code guide and failure notes. |
@@ -196,4 +197,4 @@ This is a catalog-backed demonstration. Signup does not send email, verify addre
 
 The open test-token endpoint, public demo login and model-backed chat are designed for a demonstration. Before operating a public commercial service, add abuse controls, account recovery and verified delivery/payment integrations.
 
-AI assistance was used for planning, code changes, debugging and test tooling. The implementation keeps safety rules explicit and independently testable; [engineering failure notes](docs/FAILURES.md) explain concrete fixes. Photo credit: [Unsplash](https://unsplash.com/photos/a-plate-of-food-5oF7d_hPJG4).
+AI assistance was used for planning, code changes, debugging and test tooling; the [assistance record](docs/DEVELOPMENT.md#ai-assistance-record) maps that work to its verification. The implementation keeps safety rules explicit and independently testable; [engineering failure notes](docs/FAILURES.md) explain concrete fixes. Photo credit: [Unsplash](https://unsplash.com/photos/a-plate-of-food-5oF7d_hPJG4).
