@@ -49,3 +49,5 @@ The initial walkthrough release passed 88 Python and 13 frontend tests, includin
 - [x] 24. Correct a verified live response that stopped at suggestions after an explicit request to choose. Give the model one bounded follow-through attempt only when search has matching dishes; preserve options-only requests and the explicit order confirmation gate.
 
 - [x] 25. Require an actual cart tool call in that follow-through round and reject a provider response that contains only a promise. Do not force substitutes for named dishes or restaurants; retain the complete failed run and regression tests.
+
+- [x] 26. Preserve an explicit replacement quantity and remove a single unambiguous cart item through MCP without a model call. Require the live checkout check to verify the replacement quantity, with provider-independent regressions.

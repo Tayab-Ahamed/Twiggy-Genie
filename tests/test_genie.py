@@ -399,3 +399,43 @@ def test_review_button_preserves_request_budget_and_clears_old_confirmation(clie
         assert "exceeds" in result["reply"]
         state = db.get(Conversation, conversation_id)
         assert state.pending_confirmation is None and not state.high_value_stage
+
+
+@pytest.mark.parametrize("message,expected", [
+    ("Replace D0001 with one Idli Sambar D0005 from the same restaurant. Do not place the order.",
+     {"dish_id": "D0005", "replace_dish_id": "D0001", "quantity": 1, "operation": "replace"}),
+    ("swap D0001 for D0005", {"dish_id": "D0005", "replace_dish_id": "D0001", "quantity": 2, "operation": "replace"}),
+    ("remove that dish from the cart", {"dish_id": "D0001", "quantity": 0, "operation": "remove"}),
+])
+def test_precise_cart_edits_use_mcp_without_a_model(client, monkeypatch, message, expected):
+    user_id = create_user(client)
+    client.post("/api/cart/items", json={"dish_id": "D0001", "quantity": 2}).raise_for_status()
+    used = []
+
+    async def unavailable(*args, **kwargs):
+        raise AssertionError("Precise cart edits must not need a provider")
+
+    async def mcp(base_url, token, method, params):
+        assert method == "tools/call"
+        used.append(params["name"])
+        if params["name"] == "view_cart":
+            value = {"items": [{"dish_id": "D0001", "quantity": 2}]}
+        elif params["name"] == "add_to_cart":
+            assert params["arguments"] == expected
+            value = {"items": [] if expected["operation"] == "remove" else [{"name": "Idli Sambar", "quantity": expected["quantity"]}]}
+        else:
+            assert params["name"] == "preview_order"
+            value = {"items": [{"name": "Idli Sambar", "quantity": expected["quantity"]}],
+                     "confirmation_id": "new-preview", "total": 286 * expected["quantity"],
+                     "eta_minutes": 20, "address": "Bengaluru"}
+        return {"structuredContent": value}
+
+    monkeypatch.setattr(genie, "_llm", unavailable)
+    monkeypatch.setattr(genie, "_mcp_request", mcp)
+    with SessionLocal() as db:
+        result = asyncio.run(genie.chat_turn(db, db.get(User, user_id), message))
+    assert used[:2] == ["view_cart", "add_to_cart"]
+    assert ("preview_order" in used) == (expected["operation"] != "remove")
+    assert "place_order" not in used
+    if expected["operation"] == "remove":
+        assert "empty" in result["reply"]

@@ -113,6 +113,7 @@ def main(origin, genie_checkout=False):
                                            "conversation_id": conversation}).raise_for_status()
             cart = client.get("/api/cart").raise_for_status().json()
             assert len(cart["items"]) == 1 and cart["items"][0]["dish_id"] == "D0005", "Replacement did not change the cart"
+            assert cart["items"][0]["quantity"] == 1, "Replacement ignored the explicitly requested quantity"
             client.post("/api/chat", json={"message": "remove that dish from the cart", "conversation_id": conversation}).raise_for_status()
             assert not client.get("/api/cart").raise_for_status().json()["items"]
             assert len(client.get("/api/orders").raise_for_status().json()["orders"]) == 1

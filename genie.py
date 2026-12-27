@@ -318,19 +318,35 @@ async def chat_turn(db: Session, user: User, message: str, conversation_id: str 
         conversation.high_value_stage = False
 
     quantity_match = re.fullmatch(r"\s*(?:make|set|change)\s+(?:it|that|them)\s+(?:to\s+)?(one|two|three|four|five|\d+)\s*[.!]?", message, re.I)
-    if quantity_match and db.scalar(select(CartItem.id).where(CartItem.user_id == user.id).limit(1)):
+    replacement_match = re.match(
+        r"\s*(?:replace|swap)\s+(D\d{4})\s+(?:with|for)\s+(?:(one|two|three|four|five|\d+)\s+)?[^.!?]*?\b(D\d{4})\b",
+        message, re.I)
+    removal_match = re.fullmatch(
+        r"\s*(?:remove|delete)\s+(?:that|this|the)\s+(?:dish|item)(?:\s+from\s+(?:my|the)\s+cart)?\s*[.!]?", message, re.I)
+    if (quantity_match or replacement_match or removal_match) and db.scalar(
+            select(CartItem.id).where(CartItem.user_id == user.id).limit(1)):
         words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
-        value = quantity_match[1].lower()
-        quantity = words[value] if value in words else int(value)
         token = issue_api_token(db, user, "mcp", MCP_TOKEN_TTL)
         db.add(McpTokenConstraints(token_hash=hash_token(token), allergens=conversation.session_allergens))
         db.commit()
         result = await _mcp_request(base_url, token, "tools/call", {"name": "view_cart", "arguments": {}})
         items = _mcp_value(result).get("items", [])
         trace = ["view_cart"]
-        if len(items) == 1:
-            result = await _mcp_request(base_url, token, "tools/call", {"name": "add_to_cart", "arguments": {
-                "dish_id": items[0]["dish_id"], "quantity": quantity, "operation": "set"}})
+        arguments = None
+        if replacement_match:
+            old = next((item for item in items if item["dish_id"] == replacement_match[1].upper()), None)
+            if old:
+                amount = replacement_match[2]
+                quantity = (words[amount.lower()] if amount.lower() in words else int(amount)) if amount else old["quantity"]
+                arguments = {"dish_id": replacement_match[3].upper(), "replace_dish_id": old["dish_id"],
+                             "quantity": quantity, "operation": "replace"}
+        elif len(items) == 1:
+            amount = quantity_match[1].lower() if quantity_match else "0"
+            quantity = words[amount] if amount in words else int(amount)
+            arguments = {"dish_id": items[0]["dish_id"], "quantity": quantity,
+                         "operation": "remove" if removal_match else "set"}
+        if arguments:
+            result = await _mcp_request(base_url, token, "tools/call", {"name": "add_to_cart", "arguments": arguments})
             trace.append("add_to_cart")
             value = _mcp_value(result)
             reply = value.get("error", "Your cart is empty.")
