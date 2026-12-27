@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Twiggy Genie · Setup and walkthrough</title>
+  <meta name="description" content="A narrated guide to setting up Twiggy Genie and completing a simulated food order.">
+  <style>
+    :root{color-scheme:light;font-family:system-ui,sans-serif;color:#242b25;background:#faf8f3}*{box-sizing:border-box}body{margin:0}main{max-width:1180px;margin:auto;padding:32px 24px 64px}a{color:#963a2c;text-underline-offset:4px}header{display:flex;justify-content:space-between;gap:20px;align-items:center;padding-bottom:28px;border-bottom:1px solid #deded4}.brand{font-size:25px;font-weight:750;letter-spacing:-1px;text-decoration:none;color:inherit}.brand span{color:#963a2c}h1{font-size:clamp(30px,5vw,48px);letter-spacing:-1.5px;line-height:1.12;margin:36px 0 16px}p{line-height:1.7;color:#596157;max-width:75ch}.meta{font-size:14px}video{display:block;width:100%;aspect-ratio:16/9;background:#242b25;border-radius:12px;margin:24px 0}h2{font-size:22px;letter-spacing:-.5px}ol{padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:16px;background:#f0eee6;border:1px solid #d8d8cf;border-radius:7px;color:inherit;font:inherit;cursor:pointer}button:hover{background:#e9e6dc}button:focus-visible,a:focus-visible,video:focus-visible{outline:3px solid #963a2c;outline-offset:4px}time{color:#963a2c;font-variant-numeric:tabular-nums;font-size:14px}.links{display:flex;gap:24px;flex-wrap:wrap}.small{font-size:14px;margin-top:28px}@media(max-width:700px){main{padding:24px 18px 40px}ol{grid-template-columns:1fr}header{align-items:flex-start}.brand{font-size:22px}header a:last-child{font-size:14px}}
+  </style>
+</head>
+<body><main>
+  <header><a class="brand" href="/">twiggy genie<span>.</span></a><a href="https://github.com/Tayab-Ahamed/Twiggy-Genie">View the repository</a></header>
+  <h1>Run Twiggy. Follow your first order.</h1>
+  <p>A narrated setup and product guide using real application captures. Learn how to run the project, choose a dish, review the total and follow a simulated order.</p>
+  <p class="meta">3 min 1 sec · English narration and captions · 1080p</p>
+  <video id="walkthrough" controls preload="metadata" playsinline poster="/media/walkthrough-poster.jpg" aria-label="Twiggy Genie setup and walkthrough">
+    <source src="/media/twiggy-walkthrough.mp4" type="video/mp4">
+    <track kind="captions" src="/media/walkthrough.vtt" srclang="en" label="English">
+    <p>Your browser cannot play this video. <a href="/media/twiggy-walkthrough.mp4">Download the MP4</a>.</p>
+  </video>
+  <h2>Jump to a chapter</h2>
+  <ol aria-label="Video chapters">
+    <li><button data-seek="0"><time>0:00</time> The ordering journey</button></li>
+    <li><button data-seek="12"><time>0:12</time> Install the project</button></li>
+    <li><button data-seek="36"><time>0:36</time> Configure and start</button></li>
+    <li><button data-seek="63"><time>1:03</time> Find a meal</button></li>
+    <li><button data-seek="83"><time>1:23</time> Review and confirm</button></li>
+    <li><button data-seek="103"><time>1:43</time> Track and cancel</button></li>
+    <li><button data-seek="121"><time>2:01</time> High-value approval</button></li>
+    <li><button data-seek="139"><time>2:19</time> MCP and verification</button></li>
+    <li><button data-seek="163"><time>2:43</time> Phone navigation</button></li>
+  </ol>
+  <nav class="links" aria-label="Video resources"><a href="/media/twiggy-walkthrough.mp4" download>Download video</a><a href="/media/walkthrough-transcript.txt">Read transcript</a><a href="https://github.com/Tayab-Ahamed/Twiggy-Genie#run-locally">Copy setup commands</a><a href="/">Open the app</a></nav>
+  <p class="small">All orders and delivery updates are simulated. Setup commands are instructional reference panels. The high-value chapter uses a separate test cart. See the repository's evaluation notes for measured results and known limitations.</p>
+</main><script>
+  const video=document.getElementById('walkthrough');
+  function seek(value){if(Number.isFinite(value))video.currentTime=Math.max(0,Math.min(value,video.duration||181));}
+  video.addEventListener('loadedmetadata',()=>{const value=new URLSearchParams(location.search).get('t');if(value!==null)seek(Number(value));},{once:true});
+  document.querySelectorAll('button[data-seek]').forEach(button=>button.addEventListener('click',()=>seek(Number(button.dataset.seek))));
+</script></body></html>

@@ -8,6 +8,24 @@ Food ordering by conversation. Describe a dish, a craving or a budget; Twiggy se
 
 This is a working simulator with 120 restaurants and 3,000 dishes across Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune. It does not contact restaurants, charge money or arrange delivery.
 
+## Setup and walkthrough video
+
+[![Watch the Twiggy Genie setup and walkthrough](docs/media/walkthrough-poster.jpg)](https://twiggy-genie-six-mu.vercel.app/walkthrough.html)
+
+**[Watch the 3:01 walkthrough](https://twiggy-genie-six-mu.vercel.app/walkthrough.html)** · [Transcript](docs/media/walkthrough-transcript.txt) · [Download MP4](https://twiggy-genie-six-mu.vercel.app/media/twiggy-walkthrough.mp4)
+
+The narrated guide uses real application captures and includes captions. Setup commands are reference panels you can pause; copy the complete commands from the setup section below.
+
+| Chapter | Time |
+| --- | --- |
+| Install the project | [0:12](https://twiggy-genie-six-mu.vercel.app/walkthrough.html?t=12) |
+| Configure and start | [0:36](https://twiggy-genie-six-mu.vercel.app/walkthrough.html?t=36) |
+| Find, review and confirm a meal | [1:03](https://twiggy-genie-six-mu.vercel.app/walkthrough.html?t=63) |
+| Track and cancel | [1:43](https://twiggy-genie-six-mu.vercel.app/walkthrough.html?t=103) |
+| High-value confirmation | [2:01](https://twiggy-genie-six-mu.vercel.app/walkthrough.html?t=121) |
+| MCP and verification | [2:19](https://twiggy-genie-six-mu.vercel.app/walkthrough.html?t=139) |
+| Phone navigation | [2:43](https://twiggy-genie-six-mu.vercel.app/walkthrough.html?t=163) |
+
 ## Try it
 
 Create an account, or use the public demo login:
@@ -15,7 +33,7 @@ Create an account, or use the public demo login:
 - Email: `test-twiggy-20261224@example.com`
 - Password: `TwiggyDemo!2026-12-24`
 
-The demo account is shared, vegetarian and based in Bengaluru. Use a new account for an isolated history, and use test details rather than personal information.
+The demo account is shared, so its preferences and history can change. Use a new account for an isolated history, and use test details rather than personal information.
 
 1. Ask **“Show me South Indian lunch options under 300. Do not add anything yet.”**
 2. Add a verified menu option and adjust its quantity in **Your order**.
@@ -139,7 +157,7 @@ python scripts/verify_mcp_client.py https://twiggy-genie-six-mu.vercel.app --ins
 python scripts/eval.py https://twiggy-genie-six-mu.vercel.app --transport json --concurrency 2 --output live-eval.json
 ```
 
-The deterministic suite passes **87 Python tests and 13 frontend tests**. CI runs those suites, the frontend build and a tracked-file/full-history credential scan on pushes and pull requests. Live checks run separately because they consume model quota and create isolated accounts.
+The deterministic suite passes **88 Python tests and 13 frontend tests**. CI runs those suites, the frontend build and a tracked-file/full-history credential scan on pushes and pull requests. Live checks run separately because they consume model quota and create isolated accounts.
 
 Release-specific live results, raw reports, browser checks and known failures are documented in [docs/EVALUATION.md](docs/EVALUATION.md). The evaluator checks persisted cart/order state and actual tool traces, not just convincing reply text. Original expectations remain unchanged, including three requests for biryani absent from the requested cities. A partial result is never presented as a perfect pass.
 

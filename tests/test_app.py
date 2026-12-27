@@ -4,6 +4,17 @@ def test_health(client):
     assert response.json() == {"ok": True}
 
 
+def test_public_walkthrough_supports_streaming_video_ranges(client):
+    page = client.get("/walkthrough")
+    assert page.status_code == 200 and "no-store" in page.headers["cache-control"]
+    assert "/media/twiggy-walkthrough.mp4" in page.text
+    response = client.get("/media/twiggy-walkthrough.mp4", headers={"Range": "bytes=0-31"})
+    assert response.status_code == 206 and len(response.content) == 32
+    assert response.headers["content-range"].startswith("bytes 0-31/")
+    assert response.headers["content-type"] == "video/mp4"
+    assert b"ftyp" in response.content
+
+
 def test_chat_stream_reports_tool_progress_before_reply(client, monkeypatch):
     import uuid
     import genie

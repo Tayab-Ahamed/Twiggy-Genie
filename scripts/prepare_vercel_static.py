@@ -17,6 +17,13 @@ def main() -> None:
         shutil.rmtree(PUBLIC_DIRECTORY)
     PUBLIC_DIRECTORY.mkdir(parents=True, exist_ok=True)
     shutil.copytree(SOURCE, DESTINATION)
+    media_source = ROOT / "docs" / "media"
+    if media_source.is_dir():
+        media_destination = PUBLIC_DIRECTORY / "media"
+        media_destination.mkdir()
+        for name in ("twiggy-walkthrough.mp4", "walkthrough-poster.jpg", "walkthrough.vtt", "walkthrough-transcript.txt", "chapters.json"):
+            shutil.copy2(media_source / name, media_destination / name)
+        shutil.copy2(media_source / "player.html", PUBLIC_DIRECTORY / "walkthrough.html")
     print(f"Copied frontend assets to {DESTINATION}; the HTML shell stays on FastAPI")
 
 

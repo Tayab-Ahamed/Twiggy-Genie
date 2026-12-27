@@ -69,3 +69,7 @@ Unknown allergens fail closed with an explanation that the dish cannot be verifi
 - Paid-tier equivalent cost uses per-model rates in `data/model_pricing.json`. Environment variables can override rates. Estimates exclude provider retries with no usage response and may differ from free-tier billing.
 - `scripts/eval.py` checks the 40 catalog regression requests against the deployed app. `scripts/smoke_live.py --genie-checkout` checks multi-turn edits and checkout confirmation. See [evaluation results](docs/EVALUATION.md).
 - Vercel function duration limits apply to tool and SSE requests. The UI can reconnect to status streams; production behavior should be checked with the target plan and deployment limits.
+
+## Public walkthrough media
+
+The build copies the walkthrough player to `public/walkthrough.html` and its MP4, poster, captions and transcript to `public/media`. Vercel serves these static files without a database or model request. Local FastAPI exposes the same media and player. Native video controls support byte-range seeking; chapter links and selectable English captions provide alternate ways to follow the guide. See [video details](docs/VIDEO.md).

@@ -176,5 +176,15 @@ if web_dist.exists():
         return FileResponse(web_dist / "index.html", headers={"Cache-Control": "no-store"})
 
 
+walkthrough_media = Path(__file__).resolve().parent / "docs" / "media"
+if walkthrough_media.is_dir():
+    app.mount("/media", StaticFiles(directory=walkthrough_media), name="walkthrough-media")
+
+    @app.get("/walkthrough", include_in_schema=False)
+    @app.get("/walkthrough.html", include_in_schema=False)
+    def walkthrough():
+        return FileResponse(walkthrough_media / "player.html", headers={"Cache-Control": "no-store"})
+
+
 # Keep the MCP ASGI app at the root mount: its own route is `/mcp`.
 app.mount("/", mcp_app)

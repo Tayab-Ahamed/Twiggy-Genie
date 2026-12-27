@@ -34,4 +34,6 @@ The final audit fixed expected checkout explanations, narrow-screen heading spac
 ## Reliability and product walkthrough
 
 - [x] 17. Add safe request-stage diagnostics and bounded recovery for stalled REST/chat requests. Verify no automatic mutation replay; retain intermittent hosted transport failures as an unresolved infrastructure observation.
-- [ ] 18. Produce a setup and product walkthrough video from real app screens, verify the exported artifact, and add a working preview/link and chapters to README.md.
+- [x] 18. Produce a setup and product walkthrough video from real app screens, verify the exported artifact, and add a working preview/link and chapters to README.md.
+
+The walkthrough release passes 88 Python and 13 frontend tests, including video byte-range playback. The hosted player provides captions, a transcript and chapter links; media is served independently of the database.

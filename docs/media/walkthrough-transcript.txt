@@ -1,0 +1,31 @@
+Twiggy Genie — Setup and walkthrough
+Duration: 3:01
+Narration: local synthetic English voice
+Visuals: real application captures; setup commands are reference instructions.
+
+0:00  A meal. A clear final say.
+Twiggy Genie turns a food request into a cart you can review. This walkthrough covers local setup, a complete simulated order, and the checks that keep the model from owning checkout.
+
+0:12  Get the project running.
+Clone the repository and enter the project folder. Create a Python virtual environment, activate it, and install the requirements. Install the frontend packages with npm ci. Python three point eleven or newer and Node twenty four are the supported starting point.
+
+0:36  Configure. Build. Start.
+Copy the example environment file. Set your database connection and the public URL. For a quick local demo, SQLite works too. Add your Gemini key and any Groq fallback keys you have. Keep these values private. Build the frontend, then start Uvicorn with the environment file. An empty database is seeded automatically.
+
+1:03  Start with a craving.
+Create an account and choose your city, diet and allergies. Ask for South Indian lunch options under three hundred rupees. The visible checks come from authenticated MCP tools. An options-only request leaves the cart empty. Add selects the exact dish from the returned menu.
+
+1:23  Review before you commit.
+The cart shows the restaurant, quantities and total. Change a quantity or remove an item directly. Every edit retires the previous review. Review order checks your delivery address and requested price limit. Only an explicit yes can place the simulated order.
+
+1:43  A saved order you can follow.
+The saved receipt opens the correct order and its item details. Status advances from elapsed time, so no background worker is needed. You can copy the reference, ask Twiggy about the order, or cancel while it is still placed or accepted.
+
+2:01  Above ₹2,000? Confirm twice.
+Orders above two thousand rupees require a second explicit approval that states the total. The first yes does not place the order. Keep editing leaves it unplaced. Diet, allergies, availability and single-use confirmation checks run in shared application code.
+
+2:19  One service. One safety boundary.
+React is served by FastAPI. Genie uses Gemini with Groq fallback and calls this application's eight authenticated MCP tools. REST and MCP share the commerce layer and Postgres state. Run the tests, live smoke check and official client verification from the README. The evaluation notes preserve known catalog conflicts and intermittent transport failures.
+
+2:43  Try it. Inspect it. Make it yours.
+On a phone, switch between Conversation and Your order. Refresh restores your private conversation and valid review state. The repository includes setup instructions, architecture notes, tests and evaluation evidence. All orders and delivery updates in this demo are simulated.

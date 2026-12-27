@@ -1,0 +1,86 @@
+{
+  "duration": 181,
+  "chapters": [
+    {
+      "id": "intro",
+      "title": "A meal. A clear final say.",
+      "label": "Twiggy Genie",
+      "text": "Twiggy Genie turns a food request into a cart you can review. This walkthrough covers local setup, a complete simulated order, and the checks that keep the model from owning checkout.",
+      "start": 0,
+      "duration": 12,
+      "speech_duration": 9.984
+    },
+    {
+      "id": "setup",
+      "title": "Get the project running.",
+      "label": "01 / Local setup",
+      "text": "Clone the repository and enter the project folder. Create a Python virtual environment, activate it, and install the requirements. Install the frontend packages with npm ci. Python three point eleven or newer and Node twenty four are the supported starting point.",
+      "start": 12,
+      "duration": 24,
+      "speech_duration": 15.296
+    },
+    {
+      "id": "environment",
+      "title": "Configure. Build. Start.",
+      "label": "02 / Environment",
+      "text": "Copy the example environment file. Set your database connection and the public URL. For a quick local demo, SQLite works too. Add your Gemini key and any Groq fallback keys you have. Keep these values private. Build the frontend, then start Uvicorn with the environment file. An empty database is seeded automatically.",
+      "start": 36,
+      "duration": 27,
+      "speech_duration": 18.709333
+    },
+    {
+      "id": "discover",
+      "title": "Start with a craving.",
+      "label": "03 / Find a meal",
+      "text": "Create an account and choose your city, diet and allergies. Ask for South Indian lunch options under three hundred rupees. The visible checks come from authenticated MCP tools. An options-only request leaves the cart empty. Add selects the exact dish from the returned menu.",
+      "start": 63,
+      "duration": 20,
+      "speech_duration": 16.064
+    },
+    {
+      "id": "review",
+      "title": "Review before you commit.",
+      "label": "04 / Your order",
+      "text": "The cart shows the restaurant, quantities and total. Change a quantity or remove an item directly. Every edit retires the previous review. Review order checks your delivery address and requested price limit. Only an explicit yes can place the simulated order.",
+      "start": 83,
+      "duration": 20,
+      "speech_duration": 14.72
+    },
+    {
+      "id": "receipt",
+      "title": "A saved order you can follow.",
+      "label": "05 / Track and cancel",
+      "text": "The saved receipt opens the correct order and its item details. Status advances from elapsed time, so no background worker is needed. You can copy the reference, ask Twiggy about the order, or cancel while it is still placed or accepted.",
+      "start": 103,
+      "duration": 18,
+      "speech_duration": 13.504
+    },
+    {
+      "id": "highvalue",
+      "title": "Above ₹2,000? Confirm twice.",
+      "label": "06 / Checkout safety",
+      "text": "Orders above two thousand rupees require a second explicit approval that states the total. The first yes does not place the order. Keep editing leaves it unplaced. Diet, allergies, availability and single-use confirmation checks run in shared application code.",
+      "start": 121,
+      "duration": 18,
+      "speech_duration": 15.232
+    },
+    {
+      "id": "mcp",
+      "title": "One service. One safety boundary.",
+      "label": "07 / Verify the integration",
+      "text": "React is served by FastAPI. Genie uses Gemini with Groq fallback and calls this application's eight authenticated MCP tools. REST and MCP share the commerce layer and Postgres state. Run the tests, live smoke check and official client verification from the README. The evaluation notes preserve known catalog conflicts and intermittent transport failures.",
+      "start": 139,
+      "duration": 24,
+      "speech_duration": 21.653333
+    },
+    {
+      "id": "close",
+      "title": "Try it. Inspect it. Make it yours.",
+      "label": "Twiggy Genie / Setup and walkthrough",
+      "text": "On a phone, switch between Conversation and Your order. Refresh restores your private conversation and valid review state. The repository includes setup instructions, architecture notes, tests and evaluation evidence. All orders and delivery updates in this demo are simulated.",
+      "start": 163,
+      "duration": 18,
+      "speech_duration": 15.722667
+    }
+  ]
+}
